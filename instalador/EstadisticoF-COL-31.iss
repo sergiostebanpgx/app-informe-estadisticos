@@ -74,7 +74,7 @@ end;
 
 procedure InitializeWizard;
 begin
-  PaginaDatos := CreateInputFileWizardPage(wpSelectTasks,
+  PaginaDatos := CreateInputFilePage(wpSelectTasks,
     'Datos de la versión anterior (opcional)',
     '¿Ya usaba la herramienta en este equipo?',
     'Si tenía la versión anterior en una carpeta, seleccione su base de datos: el archivo estadisticos.db que está dentro de la carpeta "datos". ' +

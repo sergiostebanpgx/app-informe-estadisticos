@@ -66,3 +66,19 @@ pub fn documentos() -> Option<PathBuf> {
 pub fn documentos() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|p| PathBuf::from(p).join("Documents"))
 }
+
+/// Muestra un aviso de Windows (el programa no tiene consola).
+#[cfg(windows)]
+#[expect(unsafe_code, reason = "MessageBoxW de la API de Windows, aislada aquí")]
+pub fn aviso(titulo: &str, texto: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
+    let ancho = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (t, m) = (ancho(titulo), ancho(texto));
+    // SAFETY: ambas cadenas terminan en 0 y viven durante la llamada; ventana padre nula permitida.
+    unsafe { MessageBoxW(std::ptr::null_mut(), m.as_ptr(), t.as_ptr(), MB_OK | MB_ICONINFORMATION) };
+}
+
+#[cfg(not(windows))]
+pub fn aviso(titulo: &str, texto: &str) {
+    eprintln!("{titulo}: {texto}");
+}

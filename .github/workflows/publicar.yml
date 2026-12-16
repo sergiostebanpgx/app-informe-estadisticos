@@ -1,4 +1,4 @@
-# Publica una versión nueva en cada push a main: revisa el código, corre las pruebas, compila el
+# Publica una versión nueva de Informe Estadístico en cada push a main: revisa el código, corre las pruebas, compila el
 # ejecutable y el instalador y crea una Release en GitHub. Los equipos con el programa instalado la
 # descargan solos la próxima vez que lo abren (src/actualizacion.rs).
 # Los cambios que solo tocan documentación no generan versión.
@@ -39,17 +39,31 @@ jobs:
       - name: Pruebas (sin Excel)
         run: cargo test
 
+      - name: Calcular la versión
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Mayor y menor salen de Cargo.toml; el parche es el siguiente al último publicado (1.0.0, 1.0.1, …)
+          $cargo = Get-Content Cargo.toml -Raw
+          if ($cargo -notmatch '(?m)^version = "(\d+)\.(\d+)\.\d+"') { throw "No se encontró la versión en Cargo.toml" }
+          $mayor = $Matches[1]; $menor = $Matches[2]
+          $parches = @(gh release list --limit 200 --json tagName --jq '.[].tagName' |
+            ForEach-Object { if ($_ -match "^v$mayor\.$menor\.(\d+)$") { [int]$Matches[1] } })
+          $parche = if ($parches.Count -gt 0) { ($parches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          $version = "$mayor.$menor.$parche"
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "Versión a publicar: $version"
+
       - name: Compilar el ejecutable
         shell: pwsh
         run: |
-          $version = "2.0.${{ github.run_number }}"
-          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          $env:FCOL31_VERSION = $version
+          $env:FCOL31_VERSION = $env:VERSION
           cargo build --release
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target\release\EstadisticoF-COL-31.exe dist\
-          $hash = (Get-FileHash dist\EstadisticoF-COL-31.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  EstadisticoF-COL-31.exe" | Out-File -Encoding ascii dist\EstadisticoF-COL-31.exe.sha256
+          Copy-Item target\release\InformeEstadistico.exe dist\
+          $hash = (Get-FileHash dist\InformeEstadistico.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  InformeEstadistico.exe" | Out-File -Encoding ascii dist\InformeEstadistico.exe.sha256
 
       - name: Compilar el instalador
         shell: pwsh
@@ -60,7 +74,7 @@ jobs:
             choco install innosetup -y --no-progress
             $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           }
-          & $iscc "/DVersion=$env:VERSION" "/DExe=..\dist\EstadisticoF-COL-31.exe" instalador\EstadisticoF-COL-31.iss
+          & $iscc "/DVersion=$env:VERSION" "/DExe=..\dist\InformeEstadistico.exe" instalador\InformeEstadistico.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar la versión
@@ -69,10 +83,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTAS: ${{ github.event.head_commit.message }}
         run: |
-          $notas = "Instalar por primera vez: descargue EstadisticoF-COL-31-instalador.exe.`n" +
+          $notas = "Para instalar descargue InformeEstadistico-instalador.exe (el .exe suelto es para las actualizaciones automáticas).`n" +
                    "Los equipos que ya lo tienen instalado se actualizan solos al abrir el programa.`n`n$env:NOTAS"
           gh release create "v$env:VERSION" `
-            dist\EstadisticoF-COL-31-instalador.exe `
-            dist\EstadisticoF-COL-31.exe `
-            dist\EstadisticoF-COL-31.exe.sha256 `
+            dist\InformeEstadistico-instalador.exe `
+            dist\InformeEstadistico.exe `
+            dist\InformeEstadistico.exe.sha256 `
             --title "Versión $env:VERSION" --notes $notas

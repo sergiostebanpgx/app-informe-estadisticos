@@ -1,35 +1,39 @@
-﻿; Instalador del Estadístico F-COL-31 (Inno Setup 6).
+﻿; Instalador de Informe Estadístico (Inno Setup 6).
 ; Lo compila GitHub Actions en cada publicación:
-;   ISCC /DVersion=2.0.N /DExe=..\dist\EstadisticoF-COL-31.exe instalador\EstadisticoF-COL-31.iss
-; Instala por usuario (sin permisos de administrador) en %LOCALAPPDATA%\Programs\EstadisticoF-COL-31.
-; Los datos quedan en Documentos\Estadistico F-COL-31: ni las actualizaciones ni la desinstalación los tocan.
+;   ISCC /DVersion=1.0.N /DExe=..\dist\InformeEstadistico.exe instalador\InformeEstadistico.iss
+; Instala por usuario (sin permisos de administrador) en %LOCALAPPDATA%\Programs\InformeEstadistico.
+; Los datos quedan en Documentos\Informe Estadistico: ni las actualizaciones ni la desinstalación los tocan.
+; El formato oficial, la plantilla y los logos van dentro del programa, que los escribe si faltan.
 
 #ifndef Version
-  #define Version "2.0.0"
+  #define Version "1.0.0"
 #endif
 #ifndef Exe
-  #define Exe "..\target\release\EstadisticoF-COL-31.exe"
+  #define Exe "..\target\release\InformeEstadistico.exe"
 #endif
 #define Raiz ".."
-#define Datos "{userdocs}\Estadistico F-COL-31"
+#define Datos "{userdocs}\Informe Estadistico"
+#define DatosAnterior "{userdocs}\Estadistico F-COL-31"
 
 [Setup]
+; Mismo AppId que la versión anterior (Estadístico F-COL-31): actualiza esa instalación
 AppId={{8B1F0C2E-5A3D-4C7E-9F21-6D4B2A9E1C53}
-AppName=Estadístico F-COL-31
+AppName=Informe Estadístico
 AppVersion={#Version}
-AppVerName=Estadístico F-COL-31 {#Version}
+AppVerName=Informe Estadístico {#Version}
 AppPublisher=Colegio Las Margaritas IED
-DefaultDirName={localappdata}\Programs\EstadisticoF-COL-31
+DefaultDirName={localappdata}\Programs\InformeEstadistico
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#Raiz}\dist
-OutputBaseFilename=EstadisticoF-COL-31-instalador
+OutputBaseFilename=InformeEstadistico-instalador
+SetupIconFile={#Raiz}\recursos\icono.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\EstadisticoF-COL-31.exe
-UninstallDisplayName=Estadístico F-COL-31
+UninstallDisplayIcon={app}\InformeEstadistico.exe
+UninstallDisplayName=Informe Estadístico
 CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=no
@@ -43,33 +47,46 @@ Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"
 [Dirs]
 Name: "{#Datos}"; Flags: uninsneveruninstall
 
+[InstallDelete]
+; Restos del nombre anterior (Estadístico F-COL-31)
+Type: files; Name: "{app}\EstadisticoF-COL-31.exe"
+Type: files; Name: "{app}\EstadisticoF-COL-31.exe.anterior"
+Type: files; Name: "{userprograms}\Estadístico F-COL-31.lnk"
+Type: files; Name: "{userprograms}\Carpeta de datos del Estadístico F-COL-31.lnk"
+Type: files; Name: "{userdesktop}\Estadístico F-COL-31.lnk"
+
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "instalado.txt"; DestDir: "{app}"; Flags: ignoreversion
-; Formato oficial y plantilla de trabajo: solo si no existen (nunca se reemplazan los del colegio)
-Source: "{#Raiz}\F-COL-31_FORMATO_ESTADISTICO_MATRICULAS_COLEGIOS_V3_REVISADO.xlsx"; DestDir: "{#Datos}"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "{#Raiz}\plantilla\F-COL-31_V3_plantilla_limpia.xlsx"; DestDir: "{#Datos}\plantilla"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "{#Raiz}\plantilla\logos\*"; DestDir: "{#Datos}\plantilla\logos"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
-Name: "{userprograms}\Estadístico F-COL-31"; Filename: "{app}\EstadisticoF-COL-31.exe"; WorkingDir: "{app}"
-Name: "{userprograms}\Carpeta de datos del Estadístico F-COL-31"; Filename: "{#Datos}"
-Name: "{userdesktop}\Estadístico F-COL-31"; Filename: "{app}\EstadisticoF-COL-31.exe"; WorkingDir: "{app}"; Tasks: escritorio
+Name: "{userprograms}\Informe Estadístico"; Filename: "{app}\InformeEstadistico.exe"; WorkingDir: "{app}"
+Name: "{userprograms}\Carpeta de datos de Informe Estadístico"; Filename: "{code:CarpetaDatos}"
+Name: "{userdesktop}\Informe Estadístico"; Filename: "{app}\InformeEstadistico.exe"; WorkingDir: "{app}"; Tasks: escritorio
 
 [Run]
-Filename: "{app}\EstadisticoF-COL-31.exe"; Description: "Abrir el Estadístico F-COL-31"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\InformeEstadistico.exe"; Description: "Abrir Informe Estadístico"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: files; Name: "{app}\EstadisticoF-COL-31.exe.anterior"
-Type: files; Name: "{app}\EstadisticoF-COL-31.exe.nuevo"
+Type: files; Name: "{app}\InformeEstadistico.exe.anterior"
+Type: files; Name: "{app}\InformeEstadistico.exe.nuevo"
 
 [Code]
 var
   PaginaDatos: TInputFileWizardPage;
 
+{ La carpeta de datos del nombre anterior se sigue usando si existe y la nueva no (igual que el programa) }
+function CarpetaDatos(Param: String): String;
+begin
+  if (not DirExists(ExpandConstant('{#Datos}\datos'))) and DirExists(ExpandConstant('{#DatosAnterior}\datos')) then
+    Result := ExpandConstant('{#DatosAnterior}')
+  else
+    Result := ExpandConstant('{#Datos}');
+end;
+
 function BaseExistente: Boolean;
 begin
-  Result := FileExists(ExpandConstant('{#Datos}\datos\estadisticos.db'));
+  Result := FileExists(CarpetaDatos('') + '\datos\estadisticos.db');
 end;
 
 procedure InitializeWizard;
@@ -78,14 +95,14 @@ begin
     'Datos de la versión anterior (opcional)',
     '¿Ya usaba la herramienta en este equipo?',
     'Si tenía la versión anterior en una carpeta, seleccione su base de datos: el archivo estadisticos.db que está dentro de la carpeta "datos". ' +
-    'Se copiarán los datos y los reportes a Documentos\Estadistico F-COL-31 (la carpeta anterior no se modifica).' + #13#10#13#10 +
+    'Se copiarán los datos y los reportes a Documentos\Informe Estadistico (la carpeta anterior no se modifica).' + #13#10#13#10 +
     'Si es la primera vez que la usa, deje el campo vacío y pulse Siguiente.');
   PaginaDatos.Add('Base de datos de la versión anterior (estadisticos.db):', 'Base de datos|estadisticos.db|Todos los archivos|*.*', '.db');
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  // Si ya hay datos en Documentos (reinstalación), no se ofrece importar
+  { Si ya hay datos en Documentos (reinstalación o actualización), no se ofrece importar }
   Result := (PageID = PaginaDatos.ID) and BaseExistente;
 end;
 
@@ -123,7 +140,7 @@ begin
     Archivo := Trim(PaginaDatos.Values[0]);
     if (Archivo <> '') and FileExists(Archivo) and not BaseExistente then
     begin
-      // ...\carpeta anterior\datos\estadisticos.db -> ...\carpeta anterior
+      { ...\carpeta anterior\datos\estadisticos.db -> ...\carpeta anterior }
       Anterior := ExtractFileDir(ExtractFileDir(Archivo));
       Copiar(Anterior + '\datos', ExpandConstant('{#Datos}\datos'));
       Copiar(Anterior + '\reportes', ExpandConstant('{#Datos}\reportes'));

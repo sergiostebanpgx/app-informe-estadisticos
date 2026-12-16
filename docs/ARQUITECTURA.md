@@ -1,6 +1,6 @@
 # Arquitectura – Estadístico de matrículas F-COL-31
 
-Documento de diseño del sistema (16-12-2026, versión 2 en Rust). Describe cómo está organizado el proyecto, por qué y qué revisar si crece.
+Documento de diseño del sistema (16-12-2026; Informe Estadístico 1.0, en Rust). Describe cómo está organizado el proyecto, por qué y qué revisar si crece.
 La migración a Rust **no cambia el comportamiento ni el aspecto**: la interfaz (colores, tipografía, componentes) se sirve byte a byte igual, la API responde lo mismo y la base de datos es la misma. El detalle de la migración y sus mediciones está en [MIGRACION_RUST.md](MIGRACION_RUST.md). La versión anterior (Python) queda en la etiqueta de git `respaldo-python-v1`.
 
 ## 1. Requisitos
@@ -58,7 +58,7 @@ La migración a Rust **no cambia el comportamiento ni el aspecto**: la interfaz 
 | `servicios/` | Casos de uso | `periodos.rs`, `novedades.rs`, `versiones.rs`, `importacion.rs`, `syscolegios.rs`, `consultas.rs` |
 | `web/` | Servidor HTTP local, rutas de la API, interfaz incrustada | `servidor.rs`, `api.rs`, `estaticos.rs`, `sistema.rs` (abrir archivos y navegador) |
 | `actualizacion.rs` | Actualización automática desde las Releases de GitHub (solo en instalaciones) | |
-| `main.rs` | Arranque (`--puerto`, `--sin-navegador`, `--sin-actualizar`), actualización al abrir, una sola instancia por puerto | |
+| `main.rs`, `ventana.rs` | Arranque (`--puerto`, `--sin-navegador`, `--sin-actualizar`), ventana propia con WebView2, actualización al abrir, una sola instancia por puerto | |
 
 ### Interfaz (`web/`)
 Los mismos archivos de antes (movidos de `app/web/static/` con `git mv`, sin cambiar un byte). `build.rs` los incrusta en el ejecutable; `css/tokens.css` sigue siendo la única fuente de colores y tipografía (DM Sans y Bricolage Grotesque).
@@ -103,7 +103,9 @@ Las mismas rutas, cuerpos, respuestas y códigos de estado que la versión anter
 No hay `unwrap`, `expect` ni `panic!` en el código de la aplicación (lo impide la configuración de lints), y el único bloque `unsafe` es la llamada a `ShellExecuteW` para abrir archivos, aislada en `web/sistema.rs`.
 
 ### Instalación, datos y actualizaciones
-- **Instalado** (marca `instalado.txt` junto al .exe): programa en `%LOCALAPPDATA%\Programs\EstadisticoF-COL-31`, datos en `Documentos\Estadistico F-COL-31` (`nucleo/rutas.rs`, `nucleo/sistema.rs`). Al abrir, antes de levantar el servidor, `actualizacion.rs` consulta la última Release; si es más nueva, descarga el .exe, verifica el SHA-256 publicado, lo reemplaza (el anterior queda como `.anterior` hasta el próximo inicio) y reabre el programa. Sin internet, abre la versión instalada.
+- **Ventana propia** (`ventana.rs`): tao + wry (WebView2) muestran la misma interfaz servida en 127.0.0.1; mientras arranca o se actualiza muestra una pantalla de espera, y cerrar la ventana cierra el programa. Sin WebView2 se usa el navegador, como antes. `--sin-navegador` levanta solo el servidor (pruebas).
+- **Archivos del formato**: el formato oficial en blanco, la plantilla limpia y los logos van dentro del ejecutable y se escriben en la carpeta de datos si faltan (`excel/plantilla.rs::asegurar_archivos`).
+- **Instalado** (marca `instalado.txt` junto al .exe): programa en `%LOCALAPPDATA%\Programs\InformeEstadistico`, datos en `Documentos\Informe Estadistico` (`nucleo/rutas.rs`, `nucleo/sistema.rs`); el `.exe` suelto sin datos a su lado también usa esa carpeta. Al abrir, antes de levantar el servidor, `actualizacion.rs` consulta la última Release; si es más nueva, descarga el .exe, verifica el SHA-256 publicado, lo reemplaza (el anterior queda como `.anterior` hasta el próximo inicio) y reabre el programa. Sin internet, abre la versión instalada.
 - **Portátil o desarrollo**: datos junto al ejecutable (o en `FCOL31_BASE`); nunca se actualiza. Las compilaciones locales llevan versión `-dev`.
 - **Publicación**: `.github/workflows/publicar.yml` en cada push a `main` (salvo cambios solo de documentación).
 

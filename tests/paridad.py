@@ -8,7 +8,7 @@ interfaz servida y, al final, el contenido de las dos bases de datos.
 Uso:
     git worktree add <carpeta> respaldo-python-v1          (versión Python de referencia)
     cargo build --release
-    python tests/paridad.py --python-ref <carpeta> --rust-exe target/release/EstadisticoF-COL-31.exe [--con-excel]
+    python tests/paridad.py --python-ref <carpeta> --rust-exe target/release/InformeEstadistico.exe [--con-excel]
 
 Solo usa la biblioteca estándar de Python (y openpyxl, que ya requiere la versión de referencia, para
 comparar los Excel generados con --con-excel).

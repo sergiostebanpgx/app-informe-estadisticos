@@ -1,5 +1,6 @@
-//! Incrusta la interfaz (`web/`) y el motor de Excel (`excel/motor.ps1`) en el ejecutable,
-//! igual que el empaquetado anterior: un solo archivo, sin carpetas que copiar.
+//! Incrusta en el ejecutable la interfaz (`web/`), el motor de Excel (`excel/motor.ps1`), el formato
+//! oficial en blanco con su plantilla de trabajo y logos (sin datos) y el icono: un solo archivo que
+//! funciona desde cualquier carpeta.
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
@@ -44,10 +45,37 @@ fn main() -> io::Result<()> {
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| format!("{}-dev", env::var("CARGO_PKG_VERSION").unwrap_or_default()));
     let _ = writeln!(codigo, "/// Versión de esta compilación.\npub static VERSION: &str = {version:?};");
+    // Formato oficial, plantilla limpia y logos: se escriben en la carpeta de datos si faltan
+    let incluir = |nombre: &str, ruta: PathBuf, codigo: &mut String| {
+        let _ = writeln!(codigo, "pub static {nombre}: &[u8] = include_bytes!({:?});", ruta.to_string_lossy());
+    };
+    incluir(
+        "FORMATO_OFICIAL",
+        raiz.join("F-COL-31_FORMATO_ESTADISTICO_MATRICULAS_COLEGIOS_V3_REVISADO.xlsx"),
+        &mut codigo,
+    );
+    incluir("PLANTILLA_LIMPIA", raiz.join("plantilla").join("F-COL-31_V3_plantilla_limpia.xlsx"), &mut codigo);
+    let mut logos = Vec::new();
+    recorrer(&raiz.join("plantilla").join("logos"), &raiz.join("plantilla").join("logos"), &mut logos)?;
+    codigo.push_str(
+        "/// Logos del encabezado del formato: (archivo, contenido).\npub static LOGOS: &[(&str, &[u8])] = &[\n",
+    );
+    for (rel, ruta) in &logos {
+        let _ = writeln!(codigo, "    ({rel:?}, include_bytes!({:?})),", ruta.to_string_lossy());
+    }
+    codigo.push_str("];\n");
     let destino = PathBuf::from(env::var("OUT_DIR").map_err(io::Error::other)?).join("recursos.rs");
     fs::write(destino, codigo)?;
     println!("cargo:rerun-if-changed=web");
     println!("cargo:rerun-if-changed=excel/motor.ps1");
     println!("cargo:rerun-if-env-changed=FCOL31_VERSION");
+    println!("cargo:rerun-if-changed=plantilla");
+    println!("cargo:rerun-if-changed=recursos");
+    // Icono incrustado en el .exe (Windows)
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        embed_resource::compile("recursos/icono.rc", embed_resource::NONE)
+            .manifest_optional()
+            .map_err(|e| io::Error::other(e.to_string()))?;
+    }
     Ok(())
 }

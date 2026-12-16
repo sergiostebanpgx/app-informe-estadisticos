@@ -1,8 +1,11 @@
-//! Rutas de la aplicación. Los datos viven en una sola carpeta (fácil de respaldar):
+//! Rutas de la aplicación. Los datos viven en una sola carpeta (fácil de respaldar), en este orden:
 //! * la indicada en la variable de entorno `FCOL31_BASE`;
-//! * si el programa se instaló con el instalador: `Documentos\Estadistico F-COL-31`, fuera de la carpeta
-//!   del programa, para que las actualizaciones nunca toquen los datos;
-//! * si no (copia portátil o desarrollo): la carpeta del ejecutable, como siempre.
+//! * en desarrollo (ejecutable en `target/<perfil>` de un proyecto de Cargo): la carpeta del proyecto;
+//! * una copia portátil que ya tiene sus datos junto al ejecutable (`datos/estadisticos.db` o el formato
+//!   oficial al lado): esa carpeta, como en la versión anterior;
+//! * en cualquier otro caso (instalado, o el .exe abierto desde Descargas): `Documentos\Informe Estadistico`,
+//!   fuera de la carpeta del programa, para que las actualizaciones nunca toquen los datos. Si existe la
+//!   carpeta del nombre anterior (`Documentos\Estadistico F-COL-31`) y no la nueva, se sigue usando esa.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
@@ -11,8 +14,10 @@ use super::errores::{Error, Resultado};
 
 /// Archivo que deja el instalador junto al ejecutable para indicar que es una instalación.
 pub const MARCA_INSTALACION: &str = "instalado.txt";
-/// Carpeta de datos dentro de Documentos cuando el programa está instalado.
-pub const CARPETA_DATOS_INSTALADO: &str = "Estadistico F-COL-31";
+/// Carpeta de datos dentro de Documentos.
+pub const CARPETA_DATOS: &str = "Informe Estadistico";
+/// Nombre anterior de la carpeta de datos (versión 2.0.2).
+pub const CARPETA_DATOS_ANTERIOR: &str = "Estadistico F-COL-31";
 
 pub const PLANTILLA_ORIGINAL_NOMBRE: &str = "F-COL-31_FORMATO_ESTADISTICO_MATRICULAS_COLEGIOS_V3_REVISADO.xlsx";
 
@@ -29,27 +34,30 @@ pub struct Rutas {
 }
 
 impl Rutas {
-    /// Carpeta base: `FCOL31_BASE`, o la del ejecutable. Si el ejecutable está en `target/<perfil>`
-    /// de un proyecto de Cargo (desarrollo), se usa la carpeta del proyecto.
+    /// Carpeta base según el orden descrito al comienzo del módulo.
     pub fn desde_entorno() -> io::Result<Rutas> {
         let exe = env::current_exe()?.canonicalize()?;
-        let mut dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+        let dir = quitar_prefijo_unc(exe.parent().map(Path::to_path_buf).unwrap_or_default());
         let instalado = dir.join(MARCA_INSTALACION).exists();
+        let con = |base: PathBuf| Rutas::en(base).map(|r| Rutas { instalado, ..r });
         if let Some(base) = env::var_os("FCOL31_BASE") {
-            return Rutas::en(PathBuf::from(base)).map(|r| Rutas { instalado, ..r });
-        }
-        if instalado {
-            let docs = super::sistema::documentos()
-                .ok_or_else(|| io::Error::other("No se encontró la carpeta Documentos del usuario"))?;
-            return Rutas::en(docs.join(CARPETA_DATOS_INSTALADO)).map(|r| Rutas { instalado, ..r });
+            return con(PathBuf::from(base));
         }
         if let Some(raiz) = dir.parent().and_then(Path::parent)
             && dir.parent().and_then(Path::file_name).is_some_and(|n| n == "target")
             && raiz.join("Cargo.toml").exists()
         {
-            dir = raiz.to_path_buf();
+            return con(raiz.to_path_buf());
         }
-        Rutas::en(quitar_prefijo_unc(dir))
+        let portatil =
+            dir.join("datos").join("estadisticos.db").exists() || dir.join(PLANTILLA_ORIGINAL_NOMBRE).exists();
+        if portatil && !instalado {
+            return con(dir);
+        }
+        let docs = super::sistema::documentos()
+            .ok_or_else(|| io::Error::other("No se encontró la carpeta Documentos del usuario"))?;
+        let (nueva, anterior) = (docs.join(CARPETA_DATOS), docs.join(CARPETA_DATOS_ANTERIOR));
+        con(if !nueva.exists() && anterior.exists() { anterior } else { nueva })
     }
 
     /// Rutas sobre una carpeta base; crea `plantilla/`, `datos/` y `reportes/` si no existen.

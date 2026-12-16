@@ -12,14 +12,14 @@ Esta herramienta diligencia cada mes el formato oficial **F-COL-31 V3** sin camb
 ## 1. Requisitos e inicio
 
 - Equipo con Windows 10 u 11 y **Microsoft Excel** instalado.
-- **Instalación (una sola vez):** descargue `EstadisticoF-COL-31-instalador.exe` de la última versión en <https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest> y ábralo. No pide permisos de administrador. Si Windows muestra «Windows protegió su PC», pulse **Más información → Ejecutar de todas formas** (el programa no tiene firma digital comercial).
+- **Instalación (una sola vez):** descargue `InformeEstadistico-instalador.exe` de la última versión en <https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest> y ábralo. No pide permisos de administrador. Si Windows muestra «Windows protegió su PC», pulse **Más información → Ejecutar de todas formas** (el programa no tiene firma digital comercial).
   Si ya usaba la herramienta en una carpeta, el instalador le pide el archivo `datos\estadisticos.db` de esa carpeta para copiar sus datos y reportes. La carpeta anterior no se modifica.
-- Para abrir la herramienta use el acceso **Estadístico F-COL-31** del menú Inicio o del escritorio. Se abre una ventana negra y luego el navegador con la herramienta.
+- Para abrir la herramienta use el acceso **Informe Estadístico** del menú Inicio o del escritorio. Se abre en su propia ventana, como cualquier programa.
 - **Actualizaciones automáticas:** cada vez que se abre, la herramienta revisa si hay una versión nueva y, si la hay, la instala sola en unos segundos («Descargando la versión…»). Sin internet abre normalmente con la versión que tiene.
-- **No cierre la ventana negra** mientras trabaja. Para salir, ciérrela.
+- Para salir, cierre la ventana. Si genera un Excel, espere a que termine antes de cerrarla.
 - Sus datos no salen del equipo: la revisión de actualizaciones solo consulta la página pública de versiones.
 
-Carpetas importantes (en **Documentos\Estadistico F-COL-31**; hay un acceso «Carpeta de datos del Estadístico F-COL-31» en el menú Inicio. En una copia sin instalar, dentro de la carpeta de la herramienta):
+Carpetas importantes (en **Documentos\Informe Estadistico**; hay un acceso «Carpeta de datos de Informe Estadístico» en el menú Inicio. En una copia sin instalar, dentro de la carpeta de la herramienta):
 
 | Carpeta | Contenido |
 |---|---|

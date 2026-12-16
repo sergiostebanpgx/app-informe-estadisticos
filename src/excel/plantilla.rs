@@ -31,6 +31,38 @@ pub fn sha256(ruta: &Path) -> Resultado<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Escribe en la carpeta de datos lo que falte del formato oficial en blanco, su plantilla de trabajo y
+/// los logos (van dentro del ejecutable). Nunca reemplaza archivos que ya existen, y la plantilla y los
+/// logos solo se escriben si el formato oficial es el mismo que trae el programa.
+pub fn asegurar_archivos(rutas: &Rutas) -> Resultado<()> {
+    use crate::recursos::{FORMATO_OFICIAL, LOGOS, PLANTILLA_LIMPIA};
+    let original = match rutas.plantilla_original() {
+        Ok(p) => p,
+        Err(_) => {
+            let p = rutas.base.join(crate::nucleo::rutas::PLANTILLA_ORIGINAL_NOMBRE);
+            fs::write(&p, FORMATO_OFICIAL)?;
+            p
+        }
+    };
+    if fs::read(&original)? != FORMATO_OFICIAL {
+        return Ok(()); // otro formato oficial: la plantilla se prepara con Excel como siempre
+    }
+    if !rutas.plantilla_limpia.exists() {
+        fs::write(&rutas.plantilla_limpia, PLANTILLA_LIMPIA)?;
+    }
+    let logos = rutas.plantilla_dir.join("logos");
+    if !logos.join("logos.txt").exists() {
+        fs::create_dir_all(&logos)?;
+        for (nombre, datos) in LOGOS {
+            let destino = logos.join(nombre);
+            if !destino.exists() {
+                fs::write(destino, datos)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 static PREPARANDO: Mutex<()> = Mutex::new(());
 
 /// Crea la plantilla limpia (sin los datos de ejemplo) y verifica que el formato quedó intacto.

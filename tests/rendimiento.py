@@ -9,8 +9,8 @@ Cada servidor arranca sobre una copia de los datos reales (datos/, plantilla/, r
   * con --con-excel: generación completa del Excel (Excel COM + verificación).
 
 Uso:
-    python tests/rendimiento.py --python-ref <carpeta respaldo-python-v1> --rust-exe target/release/EstadisticoF-COL-31.exe
-                                [--python-exe EstadisticoF-COL-31.exe (el empaquetado con PyInstaller)] [--con-excel]
+    python tests/rendimiento.py --python-ref <carpeta respaldo-python-v1> --rust-exe target/release/InformeEstadistico.exe
+                                [--python-exe <EstadisticoF-COL-31.exe anterior, empaquetado con PyInstaller>] [--con-excel]
 Escribe docs/RENDIMIENTO.md y docs/evidencias/rendimiento.json.
 """
 from __future__ import annotations

@@ -24,7 +24,7 @@ use crate::nucleo::{Error, Resultado};
 /// Repositorio público donde se publican las versiones.
 pub const REPOSITORIO: &str = "sergiostebanpgx/app-informe-estadisticos";
 /// Nombre del ejecutable en cada publicación (y su suma SHA-256).
-pub const ARCHIVO_EXE: &str = "EstadisticoF-COL-31.exe";
+pub const ARCHIVO_EXE: &str = "InformeEstadistico.exe";
 const LIMITE_DESCARGA: u64 = 64 * 1024 * 1024;
 
 /// Versión de este ejecutable (la fija la publicación; «-dev» en compilaciones locales).
@@ -111,7 +111,7 @@ fn agente(lectura: Duration) -> Resultado<ureq::Agent> {
         .tls_connector(Arc::new(tls))
         .timeout_connect(Duration::from_secs(4))
         .timeout_read(lectura)
-        .user_agent("EstadisticoF-COL-31-actualizador")
+        .user_agent("InformeEstadistico-actualizador")
         .build())
 }
 
@@ -139,11 +139,16 @@ pub fn ultima_publicacion() -> Resultado<Option<Publicacion>> {
 /// Busca una versión más nueva y, si la hay, la descarga, la verifica y reemplaza el ejecutable.
 /// Devuelve la versión instalada, o None si ya estaba al día.
 pub fn buscar_y_aplicar(exe: &Path) -> Resultado<Option<String>> {
+    buscar_y_aplicar_con(exe, |_| {})
+}
+
+/// Igual que `buscar_y_aplicar`, avisando la versión antes de empezar la descarga.
+pub fn buscar_y_aplicar_con(exe: &Path, al_descargar: impl Fn(&str)) -> Resultado<Option<String>> {
     let Some(p) = ultima_publicacion()? else { return Ok(None) };
     if !es_mas_nueva(&p.version, version_actual()) {
         return Ok(None);
     }
-    println!("Descargando la versión {}…", p.version);
+    al_descargar(&p.version);
     let agente = agente(Duration::from_secs(120))?;
     let esperado = leer_sha256(&String::from_utf8_lossy(&bajar(&agente, &p.url_sha256)?))
         .ok_or_else(|| Error::interno("La suma SHA-256 publicada no es válida"))?;
@@ -172,15 +177,15 @@ mod pruebas {
 
     #[test]
     fn lee_la_publicacion() {
-        let j = json!({"tag_name": "v2.0.15", "assets": [
-            {"name": "EstadisticoF-COL-31-instalador.exe", "browser_download_url": "https://x/i.exe"},
-            {"name": "EstadisticoF-COL-31.exe", "browser_download_url": "https://x/e.exe"},
-            {"name": "EstadisticoF-COL-31.exe.sha256", "browser_download_url": "https://x/e.sha256"}]});
+        let j = json!({"tag_name": "v1.0.15", "assets": [
+            {"name": "InformeEstadistico-instalador.exe", "browser_download_url": "https://x/i.exe"},
+            {"name": "InformeEstadistico.exe", "browser_download_url": "https://x/e.exe"},
+            {"name": "InformeEstadistico.exe.sha256", "browser_download_url": "https://x/e.sha256"}]});
         let p = interpretar(&j).unwrap();
-        assert_eq!((p.version.as_str(), p.url_exe.as_str()), ("2.0.15", "https://x/e.exe"));
+        assert_eq!((p.version.as_str(), p.url_exe.as_str()), ("1.0.15", "https://x/e.exe"));
         assert!(interpretar(&json!({"tag_name": "v2.0.1", "assets": []})).is_none());
         let h = "A".repeat(64);
-        assert_eq!(leer_sha256(&format!("{h}  EstadisticoF-COL-31.exe\n")), Some(h.to_lowercase()));
+        assert_eq!(leer_sha256(&format!("{h}  InformeEstadistico.exe\n")), Some(h.to_lowercase()));
         assert_eq!(leer_sha256("abc"), None);
     }
 
@@ -195,7 +200,7 @@ mod pruebas {
     #[test]
     fn reemplaza_el_ejecutable() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("EstadisticoF-COL-31.exe");
+        let exe = dir.path().join("InformeEstadistico.exe");
         fs::write(&exe, b"viejo").unwrap();
         reemplazar(&exe, b"nuevo").unwrap();
         assert_eq!(fs::read(&exe).unwrap(), b"nuevo");

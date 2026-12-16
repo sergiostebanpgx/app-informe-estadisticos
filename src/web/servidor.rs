@@ -36,6 +36,10 @@ pub struct Servidor {
 /// Prepara la base de datos y escucha en 127.0.0.1:puerto (0 = un puerto libre).
 pub fn servir(rutas: Rutas, puerto: u16) -> Result<Servidor, ErrorArranque> {
     Db::abrir(&rutas.db).and_then(|db| db.iniciar()).map_err(ErrorArranque::Base)?;
+    // Formato oficial, plantilla y logos incluidos en el programa, si faltan en la carpeta de datos
+    if let Err(e) = crate::excel::plantilla::asegurar_archivos(&rutas) {
+        eprintln!("No se pudieron preparar los archivos del formato: {e}");
+    }
     let http = Server::http(("127.0.0.1", puerto)).map_err(|e| ErrorArranque::Puerto(e.to_string()))?;
     Ok(Servidor { http, rutas: Arc::new(rutas) })
 }

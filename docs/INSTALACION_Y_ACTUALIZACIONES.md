@@ -1,12 +1,13 @@
-# Instalación y actualizaciones automáticas
+# Informe Estadístico: instalación y actualizaciones automáticas
 
 ## Cómo funciona
 ```
 push a main ──► GitHub Actions (.github/workflows/publicar.yml)
                  cargo fmt --check · clippy -D warnings · cargo test
-                 compila EstadisticoF-COL-31.exe con la versión 2.0.<n.º de ejecución>
+                 calcula la versión: mayor.menor de Cargo.toml (1.0) y el parche siguiente al último publicado
+                 compila InformeEstadistico.exe con esa versión (1.0.0, 1.0.1, …)
                  calcula su SHA-256 y compila el instalador (Inno Setup)
-                 crea la Release v2.0.N con: instalador, .exe y .exe.sha256
+                 crea la Release v1.0.N con: InformeEstadistico-instalador.exe, el .exe y su .sha256
                                    │
 equipo del colegio: al abrir el programa instalado
   └► GET api.github.com/repos/sergiostebanpgx/app-informe-estadisticos/releases/latest
@@ -18,14 +19,14 @@ equipo del colegio: al abrir el programa instalado
 - Si una publicación falla en la revisión o en las pruebas, no se crea la Release y nadie recibe esa versión.
 - La actualización ocurre **solo al abrir** el programa, antes de levantar el servidor: nunca interrumpe una generación ni un formulario.
 - Sin internet, o si GitHub no responde en unos segundos, el programa abre con la versión instalada.
-- El ejecutable anterior queda como `EstadisticoF-COL-31.exe.anterior` hasta el siguiente inicio.
+- El ejecutable anterior queda como `InformeEstadistico.exe.anterior` hasta el siguiente inicio.
 - La consulta no envía datos del colegio: es la página pública de versiones del repositorio.
 
 ## Dónde queda cada cosa
 | Qué | Dónde |
 |---|---|
-| Programa | `%LOCALAPPDATA%\Programs\EstadisticoF-COL-31\` (con `instalado.txt`, que lo marca como instalación) |
-| Datos, reportes y plantilla | `Documentos\Estadistico F-COL-31\` (`datos\`, `reportes\`, `plantilla\` y el formato oficial) |
+| Programa | `%LOCALAPPDATA%\Programs\InformeEstadistico\` (con `instalado.txt`, que lo marca como instalación). Abre en su propia ventana (WebView2, el motor de Edge incluido en Windows 10 y 11) |
+| Datos, reportes y plantilla | `Documentos\Informe Estadistico\` (`datos\`, `reportes\`, `plantilla\` y el formato oficial, que el programa trae dentro y escribe si falta). Si existe la carpeta del nombre anterior `Documentos\Estadistico F-COL-31\` y no la nueva, se sigue usando esa |
 | Accesos | Menú Inicio: «Estadístico F-COL-31» y «Carpeta de datos…»; escritorio (opcional) |
 
 Desinstalar (Configuración → Aplicaciones) quita el programa y deja los datos.
@@ -40,5 +41,8 @@ El instalador pide (opcional) el archivo `datos\estadisticos.db` de la carpeta a
 
 ## Limitaciones
 - **La prueba integral con Excel no corre en GitHub** (no hay Excel en sus servidores): antes de hacer push de cambios en la generación, corra `cargo test --release --test integral -- --ignored` en un equipo con Excel.
+- **Para subir la versión mayor o menor** (1.1.0, 2.0.0) cambie `version` en `Cargo.toml`; el parche vuelve a empezar en 0.
+- **Las instalaciones de la versión 2.0.2** (numeración anterior) no reciben las 1.0.x, porque 2.0.2 es mayor; se actualizan instalando de nuevo con el instalador (los datos se conservan).
+- **Compilar en un equipo con el toolchain GNU**: la ventana necesita `WebView2Loader.dll` junto al `.exe` (`scripts\compilar.bat` la copia). La publicación de GitHub usa MSVC y la lleva dentro del ejecutable.
 - **Sin firma de código**, Windows SmartScreen avisa al ejecutar el instalador la primera vez («Más información → Ejecutar de todas formas»). Las actualizaciones posteriores no pasan por el instalador.
 - **El repositorio es público y no contiene datos de estudiantes**: `datos/`, `reportes/`, el F-COL-31 real y los archivos de prueba generados están en `.gitignore`. El instalador y las Releases solo llevan el programa, el formato oficial en blanco, la plantilla y los logos; cada equipo guarda sus propios datos en Documentos.

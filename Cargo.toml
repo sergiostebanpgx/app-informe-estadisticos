@@ -1,14 +1,14 @@
 [package]
 name = "estadistico-fcol31"
-version = "2.0.0"
+version = "1.0.0"
 edition = "2024"
-description = "Estadístico de matrículas F-COL-31 – Colegio Las Margaritas IED (implementación en Rust)"
+description = "Informe Estadístico: matrículas F-COL-31 – Colegio Las Margaritas IED"
 license = "UNLICENSED"
 publish = false
 build = "build.rs"
 
 [[bin]]
-name = "EstadisticoF-COL-31"
+name = "InformeEstadistico"
 path = "src/main.rs"
 
 [lib]
@@ -38,6 +38,9 @@ ureq = { version = "2", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
 
 [target.'cfg(windows)'.dependencies]
+# Ventana propia con WebView2 (el motor de Edge incluido en Windows 10 y 11)
+wry = "0.58"
+tao = "0.38"
 # ShellExecuteW (abrir el navegador y los archivos generados) y la carpeta Documentos
 windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Com"] }
 
@@ -55,3 +58,6 @@ unsafe_code = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+
+[build-dependencies]
+embed-resource = "3.0.12"

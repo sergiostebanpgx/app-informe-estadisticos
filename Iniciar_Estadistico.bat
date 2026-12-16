@@ -1,10 +1,11 @@
 @echo off
-rem Inicia la herramienta del Estadistico F-COL-31 y abre el navegador.
-rem Deje esta ventana abierta mientras trabaja; cierrela para salir.
+rem Abre Informe Estadistico desde esta carpeta (copia portatil, con los datos en esta misma carpeta).
+rem Para instalarlo en un equipo use el instalador de la ultima version:
+rem https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest
 cd /d "%~dp0"
-if exist "EstadisticoF-COL-31.exe" (
-    start "" "EstadisticoF-COL-31.exe"
+if exist "InformeEstadistico.exe" (
+    start "" "InformeEstadistico.exe"
     exit /b
 )
-echo No se encontro EstadisticoF-COL-31.exe. Compilelo con scripts\compilar.bat
+echo No se encontro InformeEstadistico.exe. Compilelo con scripts\compilar.bat
 pause

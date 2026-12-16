@@ -1,5 +1,7 @@
 # Migración a Rust – Informe
 
+> Nota posterior: desde la versión 1.0.0 el programa se llama **Informe Estadístico** (`InformeEstadistico.exe`), se instala con un instalador, abre en su propia ventana y se actualiza solo. Los nombres de este informe corresponden al momento de la migración.
+
 Fecha: 16-12-2026 · Rama `migracion-rust` · Respaldo de la versión anterior: etiqueta git **`respaldo-python-v1`**
 
 La herramienta se reescribió en Rust conservando exactamente la interfaz, la base de datos, la API y las reglas del formato F-COL-31. La versión anterior queda intacta en la etiqueta `respaldo-python-v1` y se puede volver a ella en cualquier momento (sección 10).
@@ -161,7 +163,7 @@ Nota de método: la primera versión del script medía con `urllib` con *timeout
 
 ## 9. Compilar y ejecutar
 
-**Ejecutar (equipo del colegio):** `Iniciar_Estadistico.bat` o `EstadisticoF-COL-31.exe [--puerto 8765] [--sin-navegador]`. Solo requiere Windows y Microsoft Excel. El ejecutable usa las carpetas `datos/`, `plantilla/` y `reportes/` junto a él (o la carpeta indicada en `FCOL31_BASE`).
+**Ejecutar (equipo del colegio):** desde la versión 1.0.0 el programa se llama **Informe Estadístico**, se instala con `InformeEstadistico-instalador.exe` y abre en su propia ventana (ver [INSTALACION_Y_ACTUALIZACIONES.md](INSTALACION_Y_ACTUALIZACIONES.md)). Solo requiere Windows y Microsoft Excel.
 
 **Compilar (equipo de desarrollo):**
 1. Instalar Rust y un compilador de C para SQLite. En este equipo se usó, sin permisos de administrador:
@@ -171,15 +173,15 @@ Nota de método: la primera versión del script medía con `urllib` con *timeout
    rustup default stable-x86_64-pc-windows-gnu
    ```
    (Alternativa: Rust con MSVC y la carga «Desarrollo de escritorio con C++» de Visual Studio Build Tools.)
-2. `scripts\compilar.bat` → deja `EstadisticoF-COL-31.exe` en la carpeta principal.
+2. `scripts\compilar.bat` → deja `InformeEstadistico.exe` en la carpeta principal.
 
 **Probar:**
 ```
 cargo test                                                   (unitarias y dominio, segundos)
 cargo test --release --test integral -- --ignored --nocapture   (año completo con Excel, ~10 min)
 git worktree add ..\respaldo respaldo-python-v1
-python tests\paridad.py --python-ref ..\respaldo --rust-exe target\release\EstadisticoF-COL-31.exe --con-excel
-python tests\rendimiento.py --python-ref ..\respaldo --rust-exe target\release\EstadisticoF-COL-31.exe --python-exe <exe anterior>
+python tests\paridad.py --python-ref ..\respaldo --rust-exe target\release\InformeEstadistico.exe --con-excel
+python tests\rendimiento.py --python-ref ..\respaldo --rust-exe target\release\InformeEstadistico.exe --python-exe <exe anterior>
 ```
 El arnés de paridad y la medición usan Python solo como herramienta de prueba (para correr la versión de referencia). La prueba integral, la paridad y la medición necesitan los datos reales del colegio, que no están en el repositorio público: solo corren en el equipo que los tiene.
 

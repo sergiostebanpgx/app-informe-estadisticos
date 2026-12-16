@@ -1,0 +1,18 @@
+/* 11. Avisos flotantes y bloqueo ----------------------------------------- */
+.toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 60; max-width: 480px;
+    padding: 12px 18px; border-radius: var(--radius-md); color: var(--color-fg); font-size: 14px;
+    background: rgba(26, 26, 30, 0.9); animation: subir 0.5s var(--ease-out) backwards;
+}
+.toast.error { background: rgba(60, 22, 24, 0.92); border-color: rgba(255,120,120,.3); color: #ffd0d0; }
+.bloqueo { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 8, 10, 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.caja-bloqueo {
+    max-width: 400px; padding: 30px 34px; text-align: center; border-radius: var(--radius-card);
+    background: var(--color-sheet); color: var(--color-fg-soft);
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,.06), 0 40px 90px -30px rgba(0,0,0,.8);
+}
+.spinner { width: 38px; height: 38px; margin: 0 auto 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--color-fg); animation: giro 1s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+@keyframes subir { from { opacity: 0; transform: translateY(10px); } }
+

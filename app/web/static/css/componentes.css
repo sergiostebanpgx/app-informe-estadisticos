@@ -1,0 +1,154 @@
+/* 5. Botones (píldoras) --------------------------------------------------- */
+.btn {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 40px; padding: 0 20px; border: 0; border-radius: var(--radius-pill);
+    font-size: 14px; font-weight: 500; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none;
+    color: var(--color-bg); background: var(--color-fg);
+    box-shadow: inset 0 1px 1px 0 rgba(255,255,255,.9), 0 4px 7px -1px rgba(0,0,0,.35);
+    transition: transform var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out), background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
+}
+.btn:hover { background: #ebebef; transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn .icono { width: 16px; height: 16px; }
+.btn.sec { color: var(--color-fg); background: var(--glass-bg-strong); box-shadow: inset 0 1px 0 0 var(--glass-highlight); }
+.btn.sec:hover { background: rgba(255, 255, 255, 0.13); }
+.btn.peligro { color: var(--rojo); background: var(--rojo-fondo); box-shadow: inset 0 1px 0 0 rgba(255,160,160,.12); }
+.btn.peligro:hover { background: rgba(255, 120, 120, 0.2); }
+.btn.chico { height: 32px; padding: 0 14px; font-size: 13px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn.vidrio {
+    color: var(--color-fg); background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow); overflow: hidden;
+}
+.btn.vidrio::after {
+    content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit;
+    background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.14) 45%, transparent 70%);
+    background-size: 260% 100%; animation: deriva 7s var(--ease-out) infinite;
+}
+.btn.vidrio:hover { border-color: rgba(255, 255, 255, 0.16); background: rgba(255,255,255,.12); }
+@keyframes deriva { 0% { background-position: 120% 0; } 55%, 100% { background-position: -60% 0; } }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+/* Barra de herramientas de una tarjeta: botones y casillas en línea que bajan de renglón si no caben */
+.herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 16px; }
+.herramientas > .btn { max-width: 100%; }
+.btn { max-width: 100%; }
+.btn.chico { white-space: normal; height: auto; min-height: 32px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; text-align: center; }
+
+/* 6. Tarjetas, KPI, avisos, etiquetas ------------------------------------ */
+.panel {
+    background: var(--color-card); border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: var(--radius-card); padding: 28px; margin-bottom: 20px;
+}
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 22px 0 24px; }
+.kpi {
+    background: var(--color-card); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px; padding: 20px 22px;
+    transition: transform var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
+}
+.kpi:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.1); }
+.kpi b { display: block; font-size: 2rem; font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kpi > span { display: block; color: var(--color-fg-soft); font-size: 13px; margin-top: 6px; }
+.kpi b.neg { color: var(--rojo); }
+
+.aviso {
+    display: block; padding: 14px 16px; margin-bottom: 20px; border-radius: var(--radius-md); border: 1px solid transparent; font-size: 14px;
+    animation: subir 0.6s var(--ease-out) backwards;
+}
+.aviso.info { background: var(--glass-bg); border-color: var(--glass-border); color: var(--color-fg-soft); }
+.aviso.ok { background: var(--verde-fondo); border-color: rgba(123,227,174,.18); color: #c4f3da; }
+.aviso.error { background: var(--rojo-fondo); border-color: rgba(255,120,120,.2); color: #ffd0d0; }
+.aviso.adv { background: var(--ambar-fondo); border-color: rgba(244,201,119,.2); color: #fbe5b8; }
+
+.etq {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; letter-spacing: 0; white-space: nowrap; vertical-align: middle;
+    background: var(--glass-bg-strong); color: var(--color-fg-soft);
+}
+.etq::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.etq.borrador, .etq.advertencia { background: var(--ambar-fondo); color: var(--ambar); }
+.etq.cerrado { background: var(--verde-fondo); color: var(--verde); }
+.etq.importado { background: var(--azul-fondo); color: var(--azul); }
+.etq.error { background: var(--rojo-fondo); color: var(--rojo); }
+h1 .etq { font-size: 13px; margin-left: 6px; }
+
+/* 7. Pestañas y chips ---------------------------------------------------- */
+.pestanas {
+    display: inline-flex; gap: 4px; margin-bottom: 20px; padding: 5px; max-width: 100%;
+    border-radius: var(--radius-pill); background: var(--glass-bg); border: 1px solid var(--glass-border); overflow-x: auto; scrollbar-width: none;
+}
+.pestana {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border: 0; border-radius: var(--radius-pill); white-space: nowrap;
+    background: none; color: var(--color-fg-soft); font-weight: 500; font-size: 14px; cursor: pointer;
+    transition: color var(--duration-hover) var(--ease-out), background-color var(--duration-hover) var(--ease-out);
+}
+.pestana:hover { color: var(--color-fg); }
+.pestana.activa { background: var(--color-fg); color: var(--color-bg); }
+.cnt { min-width: 22px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--glass-bg-strong); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pestana.activa .cnt { background: rgba(16, 16, 18, 0.12); }
+.subpestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.subpestana {
+    display: inline-flex; align-items: center; padding: 8px 14px; border-radius: var(--radius-pill); cursor: pointer;
+    background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--color-fg-soft); font-size: 13px;
+    transition: all var(--duration-hover) var(--ease-out);
+}
+.subpestana:hover { color: var(--color-fg); border-color: rgba(255, 255, 255, 0.2); }
+.subpestana.activa { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+
+/* 8. Formularios --------------------------------------------------------- */
+/* Rejillas responsive: las columnas se acomodan solas al ancho disponible */
+.fila, .rejilla {
+    display: grid; gap: 18px 20px; align-items: end;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+.rejilla--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+.rejilla--form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fila > .btn, .fila > .casilla { justify-self: start; }
+.campo { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; }
+.campo > label { font-weight: 500; font-size: 13px; color: var(--color-fg-soft); }
+.campo.ancho { grid-column: span 2; }
+.campo.completo { grid-column: 1 / -1; }
+.campo.mitad { grid-column: span 2; }
+.campo--boton { justify-content: flex-end; }
+.campo--boton .btn { height: 46px; width: 100%; }
+.campo__ayuda { color: var(--color-muted); font-size: 12px; }
+.acciones--form { justify-content: flex-end; padding-top: 20px; margin-top: 22px; border-top: 1px solid var(--color-line); }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.campo > input, .campo > select, .campo > textarea { width: 100%; }
+input, select, textarea {
+    min-height: 46px; padding: 10px 16px; border: 1px solid var(--glass-border); border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035); color: var(--color-fg); font-size: 15px;
+    transition: border-color var(--duration-hover) var(--ease-out), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+}
+/* Casilla de verificación con el estilo del sistema */
+input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none; flex-shrink: 0;
+    width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--glass-border); background: rgba(255,255,255,.04);
+    display: inline-grid; place-items: center;
+    transition: background-color var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
+}
+input[type="checkbox"]::after {
+    content: ""; width: 10px; height: 6px; margin-top: -2px; border: solid var(--color-bg); border-width: 0 0 2px 2px;
+    transform: rotate(-45deg) scale(0); transition: transform var(--duration-hover) var(--ease-out);
+}
+input[type="checkbox"]:checked { background: var(--color-fg); border-color: var(--color-fg); }
+input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
+/* Nombres de archivo largos: se pueden partir en cualquier punto (solo fuera de las tablas, para no estrechar columnas) */
+.panel p b, .panel p strong { overflow-wrap: anywhere; }
+td { overflow-wrap: break-word; }
+.casilla {
+    display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border-radius: var(--radius-md);
+    background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--color-fg-soft); font-size: 14px; cursor: pointer;
+    transition: border-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
+}
+.casilla:hover { border-color: rgba(255,255,255,.18); color: var(--color-fg); }
+.casilla:has(input:checked) { color: var(--color-fg); box-shadow: inset 0 1px 0 0 var(--glass-highlight); }
+
+/* Sugerencias en chips para campos libres */
+.sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.sugerencia {
+    padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--glass-border); background: var(--glass-bg);
+    color: var(--color-fg-soft); font-size: 12px; cursor: pointer; transition: all var(--duration-hover) var(--ease-out);
+}
+.sugerencia:hover { color: var(--color-fg); border-color: rgba(255,255,255,.22); }
+

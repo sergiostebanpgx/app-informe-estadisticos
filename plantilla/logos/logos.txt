@@ -1,0 +1,2 @@
+logo|image1.png|103.5|52.5
+escudo|image2.jpg|48.0|58.5

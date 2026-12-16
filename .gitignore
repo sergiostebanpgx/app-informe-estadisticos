@@ -1,1 +1,12 @@
 /target
+/dist
+
+# Datos reales del colegio (estudiantes menores de edad): nunca van al repositorio público.
+# Viven solo en el equipo: en una instalación, en Documentos\Estadistico F-COL-31.
+/datos/
+/reportes/
+*.db
+/docs/*_ESTADISTICO_*.xlsx
+/docs/evidencias/VISTA_PREVIA_enero_2026_V0.pdf
+# Archivos que genera la prueba integral a partir del cuadro y el listado reales
+/docs/evidencias/archivos_prueba/

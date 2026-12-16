@@ -41,4 +41,4 @@ El instalador pide (opcional) el archivo `datos\estadisticos.db` de la carpeta a
 ## Limitaciones
 - **La prueba integral con Excel no corre en GitHub** (no hay Excel en sus servidores): antes de hacer push de cambios en la generación, corra `cargo test --release --test integral -- --ignored` en un equipo con Excel.
 - **Sin firma de código**, Windows SmartScreen avisa al ejecutar el instalador la primera vez («Más información → Ejecutar de todas formas»). Las actualizaciones posteriores no pasan por el instalador.
-- **El repositorio es público**: el instalador y las Releases no incluyen datos del colegio (solo el programa, el formato oficial en blanco, la plantilla y los logos). Ver la advertencia sobre `datos/` y `reportes/` en el informe de la sesión.
+- **El repositorio es público y no contiene datos de estudiantes**: `datos/`, `reportes/`, el F-COL-31 real y los archivos de prueba generados están en `.gitignore`. El instalador y las Releases solo llevan el programa, el formato oficial en blanco, la plantilla y los logos; cada equipo guarda sus propios datos en Documentos.

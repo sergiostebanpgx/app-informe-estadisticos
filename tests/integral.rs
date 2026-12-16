@@ -668,9 +668,14 @@ fn p11(en: &Entorno) -> Prueba {
         F::CURSOS.iter().all(|k| c_dic.get(k).copied().unwrap_or(0) == q_dic[k].k),
         "Listado real de diciembre = cuadro de diciembre"
     );
-    // Enero simulado desde el listado real: promoción, 11° graduados, 7 repitentes, 1 retiro, 39 ingresos
-    let repro: HashSet<&str> =
-        ["DOC_RETIRADO_1", "DOC_RETIRADO_2", "DOC_RETIRADO_3", "DOC_RETIRADO_4", "DOC_RETIRADO_5", "DOC_RETIRADO_6", "DOC_RETIRADO_7"].into();
+    // Enero simulado desde el listado real: promoción, 11° graduados, 7 repitentes, 1 retiro, 39 ingresos.
+    // Los repitentes y el retirado se eligen por posición (los primeros que no son de 11°): el repositorio
+    // no guarda documentos de estudiantes reales.
+    let no_once: Vec<&str> =
+        lst_dic.estudiantes.iter().filter(|e| !e.curso.starts_with("11")).map(|e| e.doc.as_str()).collect();
+    afirmar!(no_once.len() > 8, "El listado de diciembre debe tener estudiantes fuera de 11°");
+    let repro: HashSet<&str> = no_once[..7].iter().copied().collect();
+    let retirado = no_once[7];
     let promover = |cu: &str| -> Option<String> {
         if let Some(r) = cu.strip_prefix("Jd") {
             return Some(format!("Tr{r}"));
@@ -689,7 +694,7 @@ fn p11(en: &Entorno) -> Prueba {
             .collect(),
     ];
     for est in &lst_dic.estudiantes {
-        if est.doc == "DOC_RETIRADO_8" || est.doc == "DOC_RETIRADO_9" {
+        if est.doc == retirado {
             continue;
         }
         let cu = if repro.contains(est.doc.as_str()) { Some(est.curso.clone()) } else { promover(&est.curso) };

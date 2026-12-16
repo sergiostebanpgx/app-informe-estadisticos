@@ -181,7 +181,7 @@ git worktree add ..\respaldo respaldo-python-v1
 python tests\paridad.py --python-ref ..\respaldo --rust-exe target\release\EstadisticoF-COL-31.exe --con-excel
 python tests\rendimiento.py --python-ref ..\respaldo --rust-exe target\release\EstadisticoF-COL-31.exe --python-exe <exe anterior>
 ```
-El arnés de paridad y la medición usan Python solo como herramienta de prueba (para correr la versión de referencia).
+El arnés de paridad y la medición usan Python solo como herramienta de prueba (para correr la versión de referencia). La prueba integral, la paridad y la medición necesitan los datos reales del colegio, que no están en el repositorio público: solo corren en el equipo que los tiene.
 
 ## 10. Pendientes, limitaciones y cómo volver atrás
 

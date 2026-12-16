@@ -43,7 +43,8 @@ informe-estadisticos/
 ├─ .github/workflows/publicar.yml compila, prueba y publica una versión en cada push a main
 ├─ scripts/compilar.bat          compila y copia el ejecutable
 ├─ docs/                         instructivo, arquitectura, migración, diagnóstico, ADR y evidencias
-├─ plantilla/  datos/  reportes/ archivos de trabajo: plantilla limpia y logos, base de datos, Excel y PDF generados
+├─ plantilla/                    plantilla limpia y logos (sin datos)
+├─ datos/  reportes/             datos reales: solo en el equipo, fuera del repositorio (.gitignore)
 ├─ F-COL-31_…_V3_REVISADO.xlsx   formato oficial (nunca se modifica)
 └─ Iniciar_Estadistico.bat · EstadisticoF-COL-31.exe · Cargo.toml · build.rs
 ```
@@ -62,3 +63,5 @@ python tests/paridad.py --python-ref <respaldo> --rust-exe target/release/Estadi
 python tests/rendimiento.py --python-ref <respaldo> --rust-exe target/release/EstadisticoF-COL-31.exe
 ```
 `<respaldo>` es una copia de la versión Python: `git worktree add <carpeta> respaldo-python-v1`.
+
+La prueba integral, la paridad y la medición de rendimiento usan los datos reales del colegio (`datos/`, `reportes/` y el F-COL-31 real de diciembre en `docs/`), que **no están en el repositorio** (es público): solo corren en el equipo que tiene esos archivos. `cargo test` y la publicación en GitHub no los necesitan.

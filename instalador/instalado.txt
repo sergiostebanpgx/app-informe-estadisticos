@@ -1,0 +1,3 @@
+Este archivo indica que el Estadistico F-COL-31 se instalo con el instalador.
+Los datos estan en Documentos\Estadistico F-COL-31 y el programa se actualiza solo desde GitHub.
+No lo borre.

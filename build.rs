@@ -37,9 +37,17 @@ fn main() -> io::Result<()> {
         "/// Motor de escritura de Excel (COM) en PowerShell.\npub static MOTOR_PS1: &str = include_str!({:?});",
         motor.to_string_lossy()
     );
+    // Versión: la fija la publicación en GitHub (FCOL31_VERSION); una compilación local queda como «-dev»
+    // y nunca se actualiza sola.
+    let version = env::var("FCOL31_VERSION")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| format!("{}-dev", env::var("CARGO_PKG_VERSION").unwrap_or_default()));
+    let _ = writeln!(codigo, "/// Versión de esta compilación.\npub static VERSION: &str = {version:?};");
     let destino = PathBuf::from(env::var("OUT_DIR").map_err(io::Error::other)?).join("recursos.rs");
     fs::write(destino, codigo)?;
     println!("cargo:rerun-if-changed=web");
     println!("cargo:rerun-if-changed=excel/motor.ps1");
+    println!("cargo:rerun-if-env-changed=FCOL31_VERSION");
     Ok(())
 }

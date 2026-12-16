@@ -1,10 +1,18 @@
-//! Rutas de la aplicación. Todo vive dentro de la carpeta del proyecto (fácil de respaldar):
-//! la carpeta del ejecutable, o la indicada en la variable de entorno `FCOL31_BASE`.
+//! Rutas de la aplicación. Los datos viven en una sola carpeta (fácil de respaldar):
+//! * la indicada en la variable de entorno `FCOL31_BASE`;
+//! * si el programa se instaló con el instalador: `Documentos\Estadistico F-COL-31`, fuera de la carpeta
+//!   del programa, para que las actualizaciones nunca toquen los datos;
+//! * si no (copia portátil o desarrollo): la carpeta del ejecutable, como siempre.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
 use super::errores::{Error, Resultado};
+
+/// Archivo que deja el instalador junto al ejecutable para indicar que es una instalación.
+pub const MARCA_INSTALACION: &str = "instalado.txt";
+/// Carpeta de datos dentro de Documentos cuando el programa está instalado.
+pub const CARPETA_DATOS_INSTALADO: &str = "Estadistico F-COL-31";
 
 pub const PLANTILLA_ORIGINAL_NOMBRE: &str = "F-COL-31_FORMATO_ESTADISTICO_MATRICULAS_COLEGIOS_V3_REVISADO.xlsx";
 
@@ -16,17 +24,25 @@ pub struct Rutas {
     pub reportes_dir: PathBuf,
     pub plantilla_limpia: PathBuf,
     pub db: PathBuf,
+    /// El programa se instaló con el instalador (se actualiza solo desde GitHub).
+    pub instalado: bool,
 }
 
 impl Rutas {
     /// Carpeta base: `FCOL31_BASE`, o la del ejecutable. Si el ejecutable está en `target/<perfil>`
     /// de un proyecto de Cargo (desarrollo), se usa la carpeta del proyecto.
     pub fn desde_entorno() -> io::Result<Rutas> {
-        if let Some(base) = env::var_os("FCOL31_BASE") {
-            return Rutas::en(PathBuf::from(base));
-        }
         let exe = env::current_exe()?.canonicalize()?;
         let mut dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+        let instalado = dir.join(MARCA_INSTALACION).exists();
+        if let Some(base) = env::var_os("FCOL31_BASE") {
+            return Rutas::en(PathBuf::from(base)).map(|r| Rutas { instalado, ..r });
+        }
+        if instalado {
+            let docs = super::sistema::documentos()
+                .ok_or_else(|| io::Error::other("No se encontró la carpeta Documentos del usuario"))?;
+            return Rutas::en(docs.join(CARPETA_DATOS_INSTALADO)).map(|r| Rutas { instalado, ..r });
+        }
         if let Some(raiz) = dir.parent().and_then(Path::parent)
             && dir.parent().and_then(Path::file_name).is_some_and(|n| n == "target")
             && raiz.join("Cargo.toml").exists()
@@ -47,6 +63,7 @@ impl Rutas {
         Ok(Rutas {
             plantilla_limpia: plantilla_dir.join("F-COL-31_V3_plantilla_limpia.xlsx"),
             db: datos_dir.join("estadisticos.db"),
+            instalado: false,
             plantilla_dir,
             datos_dir,
             reportes_dir,

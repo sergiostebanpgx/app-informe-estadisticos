@@ -57,7 +57,8 @@ La migración a Rust **no cambia el comportamiento ni el aspecto**: la interfaz 
 | `excel/` | Lo que escribe o verifica archivos Excel | `com.rs` (puente con el motor), `plantilla.rs`, `generador.rs` (trabajo + verificaciones V01–V33), `soportes.rs`, `fidelidad.rs`, `listado.rs` |
 | `servicios/` | Casos de uso | `periodos.rs`, `novedades.rs`, `versiones.rs`, `importacion.rs`, `syscolegios.rs`, `consultas.rs` |
 | `web/` | Servidor HTTP local, rutas de la API, interfaz incrustada | `servidor.rs`, `api.rs`, `estaticos.rs`, `sistema.rs` (abrir archivos y navegador) |
-| `main.rs` | Arranque (`--puerto`, `--sin-navegador`), una sola instancia por puerto | |
+| `actualizacion.rs` | Actualización automática desde las Releases de GitHub (solo en instalaciones) | |
+| `main.rs` | Arranque (`--puerto`, `--sin-navegador`, `--sin-actualizar`), actualización al abrir, una sola instancia por puerto | |
 
 ### Interfaz (`web/`)
 Los mismos archivos de antes (movidos de `app/web/static/` con `git mv`, sin cambiar un byte). `build.rs` los incrusta en el ejecutable; `css/tokens.css` sigue siendo la única fuente de colores y tipografía (DM Sans y Bricolage Grotesque).
@@ -100,6 +101,11 @@ Las mismas rutas, cuerpos, respuestas y códigos de estado que la versión anter
 - `Error::Interno` (archivo, base de datos…) → HTTP 500 «Error inesperado: …».
 
 No hay `unwrap`, `expect` ni `panic!` en el código de la aplicación (lo impide la configuración de lints), y el único bloque `unsafe` es la llamada a `ShellExecuteW` para abrir archivos, aislada en `web/sistema.rs`.
+
+### Instalación, datos y actualizaciones
+- **Instalado** (marca `instalado.txt` junto al .exe): programa en `%LOCALAPPDATA%\Programs\EstadisticoF-COL-31`, datos en `Documentos\Estadistico F-COL-31` (`nucleo/rutas.rs`, `nucleo/sistema.rs`). Al abrir, antes de levantar el servidor, `actualizacion.rs` consulta la última Release; si es más nueva, descarga el .exe, verifica el SHA-256 publicado, lo reemplaza (el anterior queda como `.anterior` hasta el próximo inicio) y reabre el programa. Sin internet, abre la versión instalada.
+- **Portátil o desarrollo**: datos junto al ejecutable (o en `FCOL31_BASE`); nunca se actualiza. Las compilaciones locales llevan versión `-dev`.
+- **Publicación**: `.github/workflows/publicar.yml` en cada push a `main` (salvo cambios solo de documentación).
 
 ## 4. Escala y confiabilidad
 - **Carga:** de 1 a 20 generaciones al mes; cada una tarda lo que tarda Excel. La verificación posterior lee cada archivo una sola vez.

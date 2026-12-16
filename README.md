@@ -11,11 +11,12 @@ Desde la versión 2 la herramienta está escrita en **Rust**: un solo ejecutable
 - Decisión de arquitectura del listado de Syscolegios: [docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md](docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md)
 - Pruebas y evidencias: [docs/evidencias/REPORTE_PRUEBAS.md](docs/evidencias/REPORTE_PRUEBAS.md)
 
-## Ejecutar
-```
-Iniciar_Estadistico.bat          (o: EstadisticoF-COL-31.exe [--puerto 8765] [--sin-navegador])
-```
-Requisitos en el equipo del colegio: Windows y Microsoft Excel. Nada más.
+## Instalar y actualizar
+Descargar `EstadisticoF-COL-31-instalador.exe` de la [última versión](https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest). Se instala por usuario, sin administrador, en `%LOCALAPPDATA%\Programs\EstadisticoF-COL-31`; los datos quedan en `Documentos\Estadistico F-COL-31`.
+
+**Cada push a `main` publica una versión** (GitHub Actions: formato, lints, pruebas, ejecutable, instalador y Release `v2.0.N`; los cambios solo de documentación no publican). Al abrirse, el programa instalado consulta la última Release, descarga el ejecutable, verifica su SHA-256, se reemplaza y se reabre. Detalle en [docs/INSTALACION_Y_ACTUALIZACIONES.md](docs/INSTALACION_Y_ACTUALIZACIONES.md).
+
+Copia portátil (sin instalar, no se actualiza): `Iniciar_Estadistico.bat` o `EstadisticoF-COL-31.exe [--puerto 8765] [--sin-navegador] [--sin-actualizar]`, con los datos en su propia carpeta. Requisitos en el equipo del colegio: Windows y Microsoft Excel.
 
 ## Compilar
 ```
@@ -33,10 +34,13 @@ informe-estadisticos/
 │  ├─ excel/                     puente con el motor COM, plantilla, generador, hojas de soporte, fidelidad, listado
 │  ├─ servicios/                 casos de uso: períodos, novedades, versiones, importación, Syscolegios, consultas
 │  ├─ web/                       servidor local, rutas de la API e interfaz incrustada
+│  ├─ actualizacion.rs           actualización automática desde las Releases de GitHub
 │  └─ main.rs                    arranque
 ├─ web/                          interfaz sin cambios (css/, js/, img/, index.html), incrustada en el .exe
 ├─ excel/motor.ps1               motor de escritura con Microsoft Excel (COM), incrustado en el .exe
 ├─ tests/                        dominio.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
+├─ instalador/                   instalador de Inno Setup y marca de instalación
+├─ .github/workflows/publicar.yml compila, prueba y publica una versión en cada push a main
 ├─ scripts/compilar.bat          compila y copia el ejecutable
 ├─ docs/                         instructivo, arquitectura, migración, diagnóstico, ADR y evidencias
 ├─ plantilla/  datos/  reportes/ archivos de trabajo: plantilla limpia y logos, base de datos, Excel y PDF generados

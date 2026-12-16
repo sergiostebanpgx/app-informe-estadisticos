@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use serde_json::{Map, Value, json};
 
-use super::sistema;
 use crate::dominio::calculo::{self as R, TIPOS};
 use crate::dominio::conciliacion as CO;
 use crate::dominio::formato as F;
 use crate::dominio::validacion as V;
 use crate::excel::{generador, plantilla};
+use crate::nucleo::sistema;
 use crate::nucleo::texto::{int_py, str_py};
 use crate::nucleo::{Db, Error, Resultado, Rutas};
 use crate::servicios::{self as S, Ctx};

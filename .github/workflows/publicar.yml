@@ -1,0 +1,78 @@
+# Publica una versión nueva en cada push a main: revisa el código, corre las pruebas, compila el
+# ejecutable y el instalador y crea una Release en GitHub. Los equipos con el programa instalado la
+# descargan solos la próxima vez que lo abren (src/actualizacion.rs).
+# Los cambios que solo tocan documentación no generan versión.
+name: Publicar versión
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Formato y lints
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Pruebas (sin Excel)
+        run: cargo test
+
+      - name: Compilar el ejecutable
+        shell: pwsh
+        run: |
+          $version = "2.0.${{ github.run_number }}"
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $env:FCOL31_VERSION = $version
+          cargo build --release
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\EstadisticoF-COL-31.exe dist\
+          $hash = (Get-FileHash dist\EstadisticoF-COL-31.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  EstadisticoF-COL-31.exe" | Out-File -Encoding ascii dist\EstadisticoF-COL-31.exe.sha256
+
+      - name: Compilar el instalador
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DVersion=$env:VERSION" "/DExe=..\dist\EstadisticoF-COL-31.exe" instalador\EstadisticoF-COL-31.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar la versión
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTAS: ${{ github.event.head_commit.message }}
+        run: |
+          $notas = "Instalar por primera vez: descargue EstadisticoF-COL-31-instalador.exe.`n" +
+                   "Los equipos que ya lo tienen instalado se actualizan solos al abrir el programa.`n`n$env:NOTAS"
+          gh release create "v$env:VERSION" `
+            dist\EstadisticoF-COL-31-instalador.exe `
+            dist\EstadisticoF-COL-31.exe `
+            dist\EstadisticoF-COL-31.exe.sha256 `
+            --title "Versión $env:VERSION" --notes $notas

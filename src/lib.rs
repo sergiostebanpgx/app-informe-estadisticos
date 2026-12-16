@@ -3,6 +3,7 @@
 //! Capas (cada una usa solo las de abajo):
 //! `web → servicios → (dominio, excel) → xlsx, nucleo`. El dominio no conoce Excel ni HTTP.
 
+pub mod actualizacion;
 pub mod dominio;
 pub mod excel;
 pub mod nucleo;

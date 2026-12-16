@@ -24,6 +24,45 @@ function toast(msg, error = false) {
 }
 function bloquear(texto) { $("#bloqueo-texto").textContent = texto; $("#bloqueo").classList.remove("oculto"); }
 function desbloquear() { $("#bloqueo").classList.add("oculto"); }
+/**
+ * Diálogo con la identidad del sistema en lugar de confirm()/alert() del navegador.
+ * confirmar(texto, {titulo, aceptar, cancelar, peligro}) → Promise<boolean>; avisar(texto, {titulo}) → Promise<void>.
+ * Esc cancela; Enter acepta (salvo en acciones de peligro, donde el foco empieza en Cancelar).
+ */
+function dialogo(texto, { titulo = "Confirmar", aceptar = "Aceptar", cancelar = "Cancelar", peligro = false, soloAviso = false } = {}) {
+  const raiz = $("#dialogo"), si = $("#dialogo-aceptar"), no = $("#dialogo-cancelar");
+  const previo = document.activeElement;
+  $("#dialogo-titulo").textContent = titulo;
+  $("#dialogo-texto").textContent = texto;
+  si.textContent = aceptar; no.textContent = cancelar;
+  si.className = "btn" + (peligro ? " peligro" : "");
+  no.classList.toggle("oculto", soloAviso);
+  raiz.classList.remove("oculto");
+  (peligro && !soloAviso ? no : si).focus();
+  return new Promise((ok) => {
+    const cerrar = (valor) => {
+      raiz.classList.add("oculto");
+      si.onclick = no.onclick = raiz.onclick = null;
+      document.removeEventListener("keydown", teclas, true);
+      if (previo && previo.focus) previo.focus();
+      ok(valor);
+    };
+    const teclas = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); cerrar(soloAviso); }
+      else if (e.key === "Tab") {   // el foco no sale del diálogo
+        const botones = [no, si].filter((b) => !b.classList.contains("oculto"));
+        const i = botones.indexOf(document.activeElement);
+        e.preventDefault(); botones[(i + (e.shiftKey ? botones.length - 1 : 1)) % botones.length].focus();
+      }
+    };
+    si.onclick = () => cerrar(true);
+    no.onclick = () => cerrar(false);
+    raiz.onclick = (e) => { if (e.target === raiz && soloAviso) cerrar(true); };
+    document.addEventListener("keydown", teclas, true);
+  });
+}
+const confirmar = (texto, op = {}) => dialogo(texto, op);
+const avisar = (texto, op = {}) => dialogo(texto, { titulo: "Aviso", aceptar: "Entendido", ...op, soloAviso: true });
 async function intentar(fn, msgOk) {
   try { const r = await fn(); if (msgOk) toast(msgOk); return r; }
   catch (e) { toast(e.message, true); throw e; }

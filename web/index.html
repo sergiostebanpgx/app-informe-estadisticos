@@ -74,6 +74,13 @@
   </div>
 </div>
 <div id="toast" class="toast oculto"></div>
+<div id="dialogo" class="dialogo oculto" role="presentation">
+  <div class="caja-dialogo" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-texto"></p>
+    <div class="acciones"><button type="button" class="btn sec" id="dialogo-cancelar">Cancelar</button><button type="button" class="btn" id="dialogo-aceptar">Aceptar</button></div>
+  </div>
+</div>
 <div id="bloqueo" class="bloqueo oculto"><div class="caja-bloqueo"><div class="spinner"></div><p id="bloqueo-texto">Procesando…</p></div></div>
 <!-- Scripts en orden: núcleo (estado, API, navegación) → controles → una vista por archivo → arranque -->
 <script src="js/nucleo.js"></script>

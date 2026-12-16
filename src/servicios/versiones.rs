@@ -95,6 +95,11 @@ pub fn enviar_version(ctx: &Ctx<'_>, pid: i64) -> Json {
 pub fn solicitar_ajustes(ctx: &Ctx<'_>, pid: i64, motivo: &Value) -> Json {
     let db = ctx.db;
     let p = R::periodo(db, pid)?;
+    if p.origen == "importado" {
+        return Err(Error::negocio(
+            "Un cuadro importado no tiene versiones: si no corresponde, elimínelo antes de aprobarlo e impórtelo de nuevo.",
+        ));
+    }
     if p.estado != "enviado" && p.estado != "cerrado" {
         return Err(Error::negocio("Solo se pueden registrar ajustes sobre una versión enviada o cerrada."));
     }
@@ -116,7 +121,7 @@ pub fn solicitar_ajustes(ctx: &Ctx<'_>, pid: i64, motivo: &Value) -> Json {
     })?;
     let posteriores = R::periodos(
         db,
-        "SELECT * FROM periodo WHERE (anio > ? OR (anio = ? AND mes > ?)) AND estado != 'importado'",
+        "SELECT * FROM periodo WHERE (anio > ? OR (anio = ? AND mes > ?)) AND origen != 'importado'",
         [p.anio, p.anio, p.mes],
     )?;
     db.auditar("ajustes", Some(pid), Some(&json!({"nueva_version": p.version + 1, "motivo": motivo})))?;
@@ -132,10 +137,24 @@ pub fn solicitar_ajustes(ctx: &Ctx<'_>, pid: i64, motivo: &Value) -> Json {
     Ok(json!({"version": p.version + 1, "aviso": aviso}))
 }
 
+/// Un cuadro importado se revisó y es el cierre aprobado: queda cerrado y congelado (no se puede
+/// eliminar ni cambiar su listado) y sus totales pasan a ser los matriculados del mes siguiente.
+fn aprobar_importado(ctx: &Ctx<'_>, p: &R::Periodo) -> Json {
+    if p.estado != "importado" {
+        return Err(Error::negocio("Este cuadro importado ya está aprobado y congelado."));
+    }
+    ctx.db.ejecutar("UPDATE periodo SET estado='cerrado', actualizado=? WHERE id=?", (ahora(), p.id))?;
+    ctx.db.auditar("aprobar_importado", Some(p.id), None)?;
+    Ok(json!({"version": p.version, "archivo": Value::Null, "pdf": Value::Null}))
+}
+
 /// La versión enviada fue aprobada: se genera el PDF definitivo y el período queda cerrado.
 pub fn aprobar_y_cerrar(ctx: &Ctx<'_>, pid: i64) -> Json {
     let db = ctx.db;
     let p = R::periodo(db, pid)?;
+    if p.origen == "importado" {
+        return aprobar_importado(ctx, &p);
+    }
     if p.estado != "enviado" {
         return Err(Error::negocio("Primero envíe la versión a revisión; al aprobarla se cierra y se genera el PDF."));
     }

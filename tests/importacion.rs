@@ -190,3 +190,54 @@ fn una_version_importada_sin_ajustes_se_puede_quitar() {
     // Y se puede volver a importar, aunque la copia anterior quedó en solo lectura
     S::importacion::importar_enviado(&ctx, &ruta, 2030, 1, None, Some(3), None).expect("reimportar");
 }
+
+#[test]
+fn un_cuadro_importado_se_aprueba_queda_congelado_y_es_la_base_del_mes_siguiente() {
+    let dir = tempfile::tempdir().expect("carpeta");
+    let rutas = Rutas::en(dir.path().to_path_buf()).expect("rutas");
+    let db = Db::abrir(&rutas.db).expect("base");
+    db.iniciar().expect("esquema");
+    let ctx = Ctx { rutas: &rutas, db: &db };
+    let ruta = dir.path().join("enero.xlsx");
+    archivo(&ruta, 2);
+    let r = S::importacion::importar_cuadro(&ctx, &ruta, 2030, 1, None, None).expect("importar");
+    let pid = r["periodo_id"].as_i64().expect("id");
+    assert_eq!(R::periodo(&db, pid).expect("período").estado, "importado", "queda pendiente de aprobar");
+
+    // Sin aprobar no es base del mes siguiente, ni admite ajustes
+    let e = S::periodos::crear_periodo(&ctx, 2030, 2).expect_err("sin aprobar");
+    assert_eq!(
+        e.mensaje(),
+        "Revise y apruebe primero el cuadro importado de Enero 2030: sus totales aprobados son los matriculados de este mes."
+    );
+    assert!(S::versiones::solicitar_ajustes(&ctx, pid, &json!("x")).is_err());
+
+    // Aprobado: cerrado y congelado (no se elimina ni se aprueba otra vez)
+    S::versiones::aprobar_y_cerrar(&ctx, pid).expect("aprobar");
+    assert_eq!(R::periodo(&db, pid).expect("período").estado, "cerrado");
+    assert!(S::periodos::eliminar_periodo(&ctx, pid).is_err());
+    assert!(S::versiones::aprobar_y_cerrar(&ctx, pid).is_err());
+
+    // Febrero toma como matriculados el TOTAL aprobado de enero
+    let k_ene = R::cuadro(&db, pid).expect("cuadro");
+    let feb = S::periodos::crear_periodo(&ctx, 2030, 2).expect("febrero").id;
+    let q = R::cuadro(&db, feb).expect("cuadro");
+    assert!(F::CURSOS.iter().all(|c| q.cursos[c].c == Some(k_ene.cursos[c].k)), "C(feb) = K(ene)");
+}
+
+#[test]
+fn una_version_enviada_debe_aprobarse_antes_del_mes_siguiente() {
+    let dir = tempfile::tempdir().expect("carpeta");
+    let rutas = Rutas::en(dir.path().to_path_buf()).expect("rutas");
+    let db = Db::abrir(&rutas.db).expect("base");
+    db.iniciar().expect("esquema");
+    let ctx = Ctx { rutas: &rutas, db: &db };
+    let ruta = dir.path().join("enero.xlsx");
+    archivo(&ruta, 2);
+    S::importacion::importar_enviado(&ctx, &ruta, 2030, 1, None, None, None).expect("importar");
+    let e = S::periodos::crear_periodo(&ctx, 2030, 2).expect_err("en revisión");
+    assert_eq!(
+        e.mensaje(),
+        "Apruebe primero el período Enero 2030: sus totales aprobados son los matriculados de este mes."
+    );
+}

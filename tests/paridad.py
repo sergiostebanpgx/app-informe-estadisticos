@@ -37,9 +37,13 @@ VOLATILES = {"creado", "actualizado", "cargado", "fecha_cierre"}
 # Cambios hechos a propósito después de la migración (no son diferencias de comportamiento por error):
 # * Informe Estadístico 1.0.1: créditos y versión en la interfaz, importación de versiones enviadas (ADR-002)
 #   y aviso de versión nueva (ADR-003).
-INTERFAZ_CAMBIADA = {"index.html", "css/estructura.css", "js/nucleo.js", "js/vistas/config.js", "js/vistas/periodos.js"}
+INTERFAZ_CAMBIADA = {"index.html", "css/estructura.css", "css/avisos.css", "js/nucleo.js", "js/vistas/config.js",
+                     "js/vistas/periodos.js", "js/vistas/periodo.js", "js/vistas/generar.js", "js/vistas/novedades.js",
+                     "js/vistas/syscolegios.js"}
 CAMPOS_NUEVOS = {"version", "version_disponible"}          # en /api/estado
-ESPERADAS = {"eliminar período real"}                      # un cuadro importado ahora se puede quitar (ADR-002)
+ESPERADAS = {"eliminar período real",                     # un cuadro importado ahora se puede quitar (ADR-002)
+             "febrero con enero en borrador",             # el mes siguiente exige el anterior aprobado (ADR-004)
+             "crear {'anio': 2026, 'mes': 2}"}
 
 comparaciones = 0
 diferencias: list[str] = []

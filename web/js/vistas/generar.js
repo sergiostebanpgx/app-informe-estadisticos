@@ -94,7 +94,7 @@ function pestGenerar() {
   if (be) be.onclick = async () => {
     const difSy = E.validacion.filter((v) => /^V(2[7-9]|3[0-2])$/.test(v.codigo));
     const aviso = difSy.length ? `ATENCIÓN: hay ${difSy.length} diferencia(s) con Syscolegios sin resolver (pestaña Syscolegios).\n\n` : "";
-    if (!confirm(`${aviso}¿Enviar la V${p.version} a revisión? La versión quedará congelada.`)) return;
+    if (!(await confirmar(`${aviso}¿Enviar la V${p.version} a revisión? La versión quedará congelada.`, { titulo: "Enviar a revisión", aceptar: `Enviar V${p.version}` }))) return;
     bloquear("Preparando y congelando la versión… (si hay cambios, se genera el Excel)");
     try { await api("POST", `/api/periodos/${E.pid}/enviar`, {}); toast(`V${p.version} enviada a revisión`); await vistaPeriodo(); }
     catch (e) { toast(e.message, true); } finally { desbloquear(); }
@@ -102,12 +102,12 @@ function pestGenerar() {
   const bk = $("#btn-ajustes");
   if (bk) bk.onclick = async () => {
     const r = await intentar(() => api("POST", `/api/periodos/${E.pid}/ajustes`, { motivo: $("#motivo").value }), `Se abrió la V${p.version + 1}`);
-    if (r.aviso) alert(r.aviso);
+    if (r.aviso) await avisar(r.aviso, { titulo: "Revise los meses siguientes" });
     E.pestana = "novedades"; vistaPeriodo();
   };
   const ba = $("#btn-aprobar");
   if (ba) ba.onclick = async () => {
-    if (!confirm(`¿La V${p.version} fue aprobada? Se generará el PDF definitivo y el mes quedará cerrado.`)) return;
+    if (!(await confirmar(`¿La V${p.version} fue aprobada? Se generará el PDF definitivo y el mes quedará cerrado y congelado.`, { titulo: "Aprobar y cerrar", aceptar: "Aprobar y cerrar" }))) return;
     bloquear("Generando el PDF definitivo…");
     try { await api("POST", `/api/periodos/${E.pid}/aprobar`, {}); toast("Período cerrado y PDF generado"); await vistaPeriodo(); }
     catch (e) { toast(e.message, true); } finally { desbloquear(); }

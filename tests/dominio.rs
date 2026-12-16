@@ -102,7 +102,10 @@ fn solo_el_borrador_es_editable_y_los_errores_son_los_mismos() {
     );
     let pid = periodo(&b);
     let e = S::periodos::crear_periodo(&ctx, 2030, 2).expect_err("enero en borrador");
-    assert_eq!(e.mensaje(), "Envíe primero el período Enero 2030: sus totales son los matriculados de este mes.");
+    assert_eq!(
+        e.mensaje(),
+        "Envíe y apruebe primero el período Enero 2030: sus totales aprobados son los matriculados de este mes."
+    );
     let e = C::periodo(&b.db, 999).expect_err("no existe");
     assert_eq!(e.mensaje(), "Período 999 no existe");
     let e = S::versiones::aprobar_y_cerrar(&ctx, pid).expect_err("borrador");

@@ -94,13 +94,13 @@ function pestNovedades() {
   $$("[data-sug]").forEach((b) => (b.onclick = () => { const i = $("#" + b.dataset.para); i.value = b.dataset.sug; i.focus(); }));
   $$("[data-ed]").forEach((b) => (b.onclick = () => { E.editando = +b.dataset.ed; pestNovedades(); window.scrollTo(0, 0); }));
   $$("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("¿Quitar este registro?")) return;
+    if (!(await confirmar("¿Quitar este registro?", { titulo: "Quitar registro", aceptar: "Quitar", peligro: true }))) return;
     await intentar(() => api("DELETE", `/api/periodos/${E.pid}/novedades/${b.dataset.del}`), "Registro quitado"); vistaPeriodo();
   }));
   $("#pegar-btn").onclick = async () => {
     const r = await intentar(() => api("POST", `/api/periodos/${E.pid}/pegar`, { tipo: t, texto: $("#pegar-txt").value }));
     toast(`${r.creados} fila(s) cargadas` + (r.errores.length ? `, ${r.errores.length} con error` : ""), r.errores.length > 0);
-    if (r.errores.length) alert(r.errores.join("\n"));
+    if (r.errores.length) await avisar(r.errores.join("\n"), { titulo: "Filas con error" });
     vistaPeriodo();
   };
   if (E.resaltar?.id) { const tr = $(`tr[data-id="${E.resaltar.id}"]`); if (tr) { tr.classList.add("resaltado"); tr.scrollIntoView({ block: "center" }); } E.resaltar = null; }

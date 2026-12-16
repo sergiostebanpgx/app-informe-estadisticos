@@ -79,9 +79,15 @@ pub fn crear_periodo(ctx: &Ctx<'_>, anio: i64, mes: i64) -> Resultado<Periodo> {
                     "Primero debe existir el período del mes anterior (sus totales son los matriculados de este mes).",
                 ));
             }
-            Some(a) if a.estado == "borrador" => {
+            // Solo un mes aprobado (cerrado y congelado) da los matriculados del siguiente
+            Some(a) if a.estado != "cerrado" => {
+                let que = match a.estado.as_str() {
+                    "borrador" => "Envíe y apruebe primero el período",
+                    "importado" => "Revise y apruebe primero el cuadro importado de",
+                    _ => "Apruebe primero el período",
+                };
                 return Err(Error::negocio(format!(
-                    "Envíe primero el período {}: sus totales son los matriculados de este mes.",
+                    "{que} {}: sus totales aprobados son los matriculados de este mes.",
                     a.etiqueta()
                 )));
             }
@@ -107,16 +113,17 @@ pub fn actualizar_fecha_corte(ctx: &Ctx<'_>, pid: i64, fecha: &str) -> Resultado
 pub fn eliminar_periodo(ctx: &Ctx<'_>, pid: i64) -> Resultado<()> {
     let db = ctx.db;
     let p = R::periodo(db, pid)?;
-    // Se pueden quitar: un borrador que nunca se envió, un cuadro importado y una versión enviada que se
-    // importó de un archivo y aún no tiene ajustes ni cierre (para volver a importarla).
+    // Se pueden quitar: un borrador que nunca se envió, un cuadro importado que aún no se aprueba y una
+    // versión enviada que se importó de un archivo y aún no tiene ajustes ni cierre (para volver a
+    // importarla). Lo aprobado queda congelado.
     let versiones: i64 =
         db.con().query_row("SELECT COUNT(*) FROM version_cerrada WHERE periodo_id=?", [pid], |r| r.get(0))?;
     let eliminable = (p.estado == "borrador" && p.version == 0)
-        || p.origen == "importado"
+        || (p.origen == "importado" && p.estado == "importado")
         || (p.origen == "archivo" && p.estado == "enviado" && versiones == 1);
     if !eliminable {
         return Err(Error::negocio(
-            "Solo se puede eliminar un período en borrador que nunca se haya enviado, un cuadro importado o una versión importada que aún no tiene ajustes ni cierre.",
+            "Solo se puede eliminar un período en borrador que nunca se haya enviado, un cuadro importado sin aprobar o una versión importada que aún no tiene ajustes ni cierre. Lo aprobado queda congelado.",
         ));
     }
     let (sa, sm) = if p.mes == 12 { (p.anio + 1, 1) } else { (p.anio, p.mes + 1) };

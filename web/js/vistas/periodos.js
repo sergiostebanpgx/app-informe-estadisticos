@@ -21,18 +21,17 @@ function vistaPeriodos() {
       <thead><tr><th>Período</th><th>Estado</th><th class="num">Versión</th><th class="num">Total (K47)</th><th class="num">Novedades</th><th>Último archivo</th><th></th></tr></thead>
       <tbody>${ps.map((p) => `<tr>
         <td><b>${esc(p.etiqueta)}</b></td>
-        <td><span class="etq ${p.estado}">${p.estado}</span></td>
+        <td>${etqEstado(p)}</td>
         <td class="num">${p.origen === "importado" ? "—" : "V" + p.version}</td>
         <td class="num">${p.total}</td>
         <td class="num">${p.origen === "importado" ? "—" : p.novedades}</td>
         <td class="nowrap">${p.ultima_generacion ? `<a class="enlace-archivo" href="/descargar?archivo=${encodeURIComponent(p.ultima_generacion.archivo)}" title="${esc(p.ultima_generacion.archivo.split(/[\\/]/).pop())}">Excel V${p.ultima_generacion.version}</a>` : '<span class="nota">—</span>'}</td>
-        <td class="acc"><button class="btn chico" data-abrir="${p.id}">Abrir</button>
-          ${(p.estado === "borrador" && p.version === 0) || p.origen === "importado" || (p.origen === "archivo" && p.estado === "enviado" && p.versiones_cerradas.length === 1) ? `<button class="btn chico peligro" data-eliminar="${p.id}">Eliminar</button>` : ""}</td>
+        <td class="acc"><button class="btn chico" data-abrir="${p.id}">Abrir</button>${accionesPeriodo(p)}</td>
       </tr>`).join("")}</tbody></table></div>` : '<p class="nota">Aún no hay períodos. Importe el último cuadro reportado (diciembre) y luego cree enero.</p>'}
   </div>
   <div class="panel">
     <h2>Importar un reporte ya enviado</h2>
-    <p class="sub">Carga un archivo F-COL-31 V3 que se envió sin la herramienta. <b>Aprobado:</b> solo el cuadro, de solo lectura, como punto de partida del histórico (por ejemplo, diciembre 2025). <b>Enviado, en revisión:</b> el cuadro y su detalle de novedades quedan como la versión enviada, para aprobarla y cerrarla o registrar ajustes; se muestra si el detalle cuadra con el cuadro.</p>
+    <p class="sub">Carga un archivo F-COL-31 V3 que se envió sin la herramienta. <b>Aprobado:</b> solo el cuadro, de solo lectura, como punto de partida del histórico (por ejemplo, diciembre 2025); revíselo y apruébelo para que quede congelado. <b>Enviado, en revisión:</b> el cuadro y su detalle de novedades quedan como la versión enviada, para aprobarla y cerrarla o registrar ajustes; se muestra si el detalle cuadra con el cuadro.</p>
     <div class="rejilla rejilla--form">
       <div class="campo completo"><label for="imp-archivo">Archivo del reporte (.xlsx)</label><input id="imp-archivo" type="file" accept=".xlsx"></div>
       <div class="campo"><label for="imp-modo">El reporte está</label><select id="imp-modo"><option value="aprobado">Aprobado</option><option value="enviado">Enviado, en revisión</option></select></div>
@@ -48,9 +47,12 @@ function vistaPeriodos() {
     E.pestana = "cuadro"; ir("periodo", p.id);
   });
   $$("[data-abrir]").forEach((b) => (b.onclick = () => { E.pestana = "cuadro"; ir("periodo", +b.dataset.abrir); }));
+  $$("[data-validar]").forEach((b) => (b.onclick = () => { E.pestana = "validacion"; ir("periodo", +b.dataset.validar); }));
+  $$("[data-aprobar]").forEach((b) => (b.onclick = () => aprobarPeriodo(ps.find((p) => p.id === +b.dataset.aprobar)).then((ok) => ok && ir("periodos"))));
   $$("[data-eliminar]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("¿Eliminar este período y todo lo que tiene (novedades, listado y versiones)? No se puede deshacer.")) return;
-    await intentar(() => api("DELETE", `/api/periodos/${b.dataset.eliminar}`), "Período eliminado"); ir("periodos");
+    const p = ps.find((x) => x.id === +b.dataset.eliminar);
+    if (!(await confirmar(`¿Eliminar ${p.etiqueta} y todo lo que tiene (novedades, listado y versiones)? No se puede deshacer.`, { titulo: "Eliminar período", aceptar: "Eliminar", peligro: true }))) return;
+    await intentar(() => api("DELETE", `/api/periodos/${p.id}`), "Período eliminado"); ir("periodos");
   }));
   $("#imp-btn").onclick = importar;
   // La versión enviada se toma del nombre del archivo («…_V1.xlsx») cuando se puede
@@ -58,6 +60,37 @@ function vistaPeriodos() {
     const f = $("#imp-archivo").files[0], m = f && /_V(\d+)/i.exec(f.name);
     if (m && $("#imp-version").querySelector(`option[value="${+m[1]}"]`)) { $("#imp-version").value = String(+m[1]); $("#imp-version").dispatchEvent(new Event("change")); }
   });
+}
+/** Etiqueta del estado: un cuadro importado sin aprobar se marca «por aprobar». */
+function etqEstado(p) {
+  const texto = p.estado === "importado" ? "importado · por aprobar" : p.estado === "enviado" ? "enviado · en revisión" : p.estado;
+  return `<span class="etq ${p.estado}">${texto}</span>`;
+}
+/** Acciones según el estado: validar lo que se puede revisar, aprobar lo enviado o importado, eliminar lo no aprobado. */
+function accionesPeriodo(p) {
+  const b = [];
+  if (p.origen !== "importado" && p.estado !== "cerrado") b.push(`<button class="btn chico sec" data-validar="${p.id}">Validar</button>`);
+  if (p.estado === "enviado" || p.estado === "importado") b.push(`<button class="btn chico sec" data-aprobar="${p.id}">Aprobar</button>`);
+  if ((p.estado === "borrador" && p.version === 0) || p.estado === "importado" || (p.origen === "archivo" && p.estado === "enviado" && p.versiones_cerradas.length === 1))
+    b.push(`<button class="btn chico peligro" data-eliminar="${p.id}">Eliminar</button>`);
+  return b.join("");
+}
+/**
+ * Aprueba un período: el cuadro importado queda cerrado y congelado; la versión enviada se aprueba,
+ * se genera su PDF definitivo y el mes se cierra. En ambos casos sus totales son la base del mes siguiente.
+ */
+async function aprobarPeriodo(p) {
+  const imp = p.origen === "importado";
+  const texto = imp
+    ? `¿El cuadro importado de ${p.etiqueta} es el cierre aprobado? Quedará congelado (no se podrá eliminar ni cambiar) y su TOTAL (${p.total}) serán los matriculados del mes siguiente.`
+    : `¿La V${p.version} de ${p.etiqueta} fue aprobada? Se generará el PDF definitivo y el mes quedará cerrado y congelado; su TOTAL (${p.total}) serán los matriculados del mes siguiente.`;
+  if (!(await confirmar(texto, { titulo: imp ? "Aprobar cuadro importado" : "Aprobar y cerrar", aceptar: "Aprobar" }))) return false;
+  if (!imp) bloquear("Generando el PDF definitivo…");
+  try {
+    await api("POST", `/api/periodos/${p.id}/aprobar`, {});
+    toast(imp ? `${p.etiqueta} aprobado y congelado` : "Período cerrado y PDF generado");
+    return true;
+  } catch (e) { toast(e.message, true); return false; } finally { desbloquear(); }
 }
 function selAnio(id, valor) {
   const actual = new Date().getFullYear();
@@ -84,12 +117,16 @@ async function importar() {
     const r = await api("POST", "/api/importar", cuerpo);
     if (modo === "enviado") {
       toast(`Importado como V${r.version} enviada: ${r.novedades} novedad(es). TOTAL ${r.total.K}`);
-      alert("Informe de la importación:\n\n" + r.avisos.join("\n"));
+      desbloquear();
+      await avisar(r.avisos.join("\n") + "\n\nRevise la validación. Si la aprueban, use «Aprobar»; si piden ajustes, regístrelos en «Generar y enviar».", { titulo: "Informe de la importación" });
       E.pestana = "validacion"; ir("periodo", r.periodo_id);
     } else {
       toast(`Importado. Total del cuadro: ${r.total.K}` + (r.avisos.length ? ` (${r.avisos.length} aviso(s))` : ""));
-      if (r.avisos.length) alert("Avisos de la importación:\n" + r.avisos.join("\n"));
-      ir("periodos");
+      desbloquear();
+      await avisar((r.avisos.length ? r.avisos.join("\n") + "\n\n" : "")
+        + `Revise el cuadro y, si es el cierre aprobado, use «Aprobar»: quedará congelado y su TOTAL (${r.total.K}) serán los matriculados del mes siguiente.`,
+        { titulo: "Cuadro importado" });
+      E.pestana = "cuadro"; ir("periodo", r.periodo_id);
     }
   } catch (e) { toast(e.message, true); } finally { desbloquear(); }
 }

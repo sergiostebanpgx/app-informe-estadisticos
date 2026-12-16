@@ -11,6 +11,7 @@ La herramienta está escrita en **Rust** y desde la versión 1.0.0 se llama **In
 - Decisión de arquitectura del listado de Syscolegios: [docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md](docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md)
 - Importar un mes enviado y en revisión: [docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md](docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md)
 - Actualizaciones con confirmación: [docs/ADR-003-actualizaciones-con-confirmacion.md](docs/ADR-003-actualizaciones-con-confirmacion.md)
+- Aprobar y congelar cada mes antes del siguiente: [docs/ADR-004-aprobar-y-congelar-antes-del-mes-siguiente.md](docs/ADR-004-aprobar-y-congelar-antes-del-mes-siguiente.md)
 - Pruebas y evidencias: [docs/evidencias/REPORTE_PRUEBAS.md](docs/evidencias/REPORTE_PRUEBAS.md)
 
 ## Instalar y actualizar

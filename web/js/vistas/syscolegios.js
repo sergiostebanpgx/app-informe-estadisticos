@@ -90,15 +90,15 @@ async function pestSyscolegios() {
       toast(`Listado cargado: ${r.filas} filas → ${r.total} vigentes` + (ex ? ` (${ex} retirados u otros estados no se cuentan)` : "")
         + (r.complementados ? ` · ${r.complementados} completados con el otro archivo del mes` : "")
         + (r.errores.length ? ` · ${r.errores.length} fila(s) con problemas` : ""), r.errores.length > 0);
-      if (r.errores.length) alert("Filas del listado que no se pudieron leer:\n" + r.errores.slice(0, 20).join("\n"));
+      if (r.errores.length) { desbloquear(); await avisar(r.errores.slice(0, 20).join("\n"), { titulo: "Filas del listado que no se pudieron leer" }); }
       await vistaPeriodo();
     } catch (e) { toast(e.message, true); } finally { desbloquear(); }
   };
   const bm = $("#btn-mat-listado");
   if (bm) bm.onclick = async () => {
-    if (!confirm("¿Calcular los matriculados de enero desde el listado? Se reemplazan los valores digitados.")) return;
+    if (!(await confirmar("¿Calcular los matriculados de enero desde el listado? Se reemplazan los valores digitados.", { titulo: "Calcular matriculados", aceptar: "Calcular" }))) return;
     const r = await intentar(() => api("POST", `/api/periodos/${E.pid}/matriculas-desde-listado`, {}), "Matriculados calculados desde Syscolegios");
-    if (r.negativos.length) alert("Revise estos cursos (el cálculo daba negativo y se dejó en 0): " + r.negativos.join(", "));
+    if (r.negativos.length) await avisar("El cálculo daba negativo y se dejó en 0: " + r.negativos.join(", "), { titulo: "Revise estos cursos" });
     vistaPeriodo();
   };
   $$("[data-todos]").forEach((t) => (t.onchange = () => $$(`[data-sug-tipo="${t.dataset.todos}"]`).forEach((x) => (x.checked = t.checked))));

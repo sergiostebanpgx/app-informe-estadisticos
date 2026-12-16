@@ -40,14 +40,14 @@ En **Configuración** escriba:
 
 ## 3. Punto de partida (una sola vez)
 
-En **Períodos → Importar un reporte ya enviado**, seleccione el Excel de **diciembre 2025** ya enviado, *El reporte está: Aprobado*, mes *Diciembre* y año *2025*, y pulse *Importar reporte*. Queda de solo lectura y sirve de referencia para enero.
+En **Períodos → Importar un reporte ya enviado**, seleccione el Excel de **diciembre 2025** ya enviado, *El reporte está: Aprobado*, mes *Diciembre* y año *2025*, y pulse *Importar reporte*. Queda de solo lectura y **pendiente de aprobar** («importado · por aprobar»). Revise el cuadro y, si es el cierre aprobado, pulse **Aprobar** (en la lista de períodos o dentro del mes): queda **cerrado y congelado** (ya no se puede eliminar ni cambiar) y su TOTAL son los matriculados del mes siguiente.
 
 **Un mes que se envió sin la herramienta y todavía está en revisión** (por ejemplo, el V1 de enero 2026 hecho a mano): impórtelo con *El reporte está: Enviado, en revisión* y la versión enviada (V1). Si tiene el listado de Syscolegios de ese mes, adjúntelo en la misma pantalla. La herramienta:
 - lee el cuadro y las novedades del «Detalle novedades» y deja el mes **enviado en esa versión**, con su Excel tal como se envió;
 - muestra un **informe**: si el detalle cuadra con el cuadro curso por curso, si el cuadro coincide con Syscolegios y los errores o advertencias del formato (pestaña *Validación*);
-- desde ahí sigue el proceso normal: **Aprobar y cerrar** (genera el PDF) o **Registrar ajustes solicitados** (abre el V2 con las novedades ya cargadas).
+- desde ahí sigue el proceso normal: **Aprobar** (en la lista de períodos o en *Generar y enviar*; genera el PDF y cierra el mes) o **Registrar ajustes solicitados** (abre el V2 con las novedades ya cargadas). El botón **Validar** de la lista abre directamente la pestaña *Validación*.
 
-Si ya lo había importado como aprobado, quítelo con **Eliminar** en la lista de períodos y vuelva a importarlo como enviado. No cree el mes siguiente hasta resolver la revisión: tomaría como matriculados los totales sin aprobar.
+Si ya lo había importado como aprobado, quítelo con **Eliminar** en la lista de períodos y vuelva a importarlo como enviado. El mes siguiente no se puede crear hasta que este quede aprobado: sus totales aprobados son los matriculados del nuevo mes.
 
 ## 4. El trabajo de cada mes
 
@@ -160,6 +160,6 @@ Solo en diciembre la herramienta llena automáticamente las tablas consolidadas 
 
 ## 8. Preguntas frecuentes
 - **«Excel no respondió»:** cierre los Excel abiertos con archivos del estadístico y vuelva a generar.
-- **«Envíe primero el período…»:** el mes anterior debe estar al menos enviado antes de crear el siguiente, porque sus totales son los matriculados del nuevo mes.
+- **«Apruebe primero el período…»:** el mes anterior debe estar **aprobado** (cerrado) antes de crear el siguiente, porque sus totales aprobados son los matriculados del nuevo mes. Un cuadro importado también se aprueba (botón **Aprobar**).
 - **¿Puedo editar el Excel generado a mano?** Se puede, pero se pierde la garantía de las verificaciones. Lo correcto es corregir en la herramienta y generar de nuevo.
 - **Copia de seguridad:** copie las carpetas `datos` y `reportes` a la unidad compartida al cerrar cada mes.

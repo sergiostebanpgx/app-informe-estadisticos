@@ -34,6 +34,13 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 VOLATILES = {"creado", "actualizado", "cargado", "fecha_cierre"}
 
+# Cambios hechos a propósito después de la migración (no son diferencias de comportamiento por error):
+# * Informe Estadístico 1.0.1: créditos y versión en la interfaz, importación de versiones enviadas (ADR-002)
+#   y aviso de versión nueva (ADR-003).
+INTERFAZ_CAMBIADA = {"index.html", "css/estructura.css", "js/nucleo.js", "js/vistas/config.js", "js/vistas/periodos.js"}
+CAMPOS_NUEVOS = {"version", "version_disponible"}          # en /api/estado
+ESPERADAS = {"eliminar período real"}                      # un cuadro importado ahora se puede quitar (ADR-002)
+
 comparaciones = 0
 diferencias: list[str] = []
 
@@ -150,8 +157,15 @@ def primera_diferencia(a, b, ruta="$"):
 def comparar(nombre, py, rs, metodo, ruta, cuerpo=None):
     global comparaciones
     comparaciones += 1
+    if nombre in ESPERADAS:
+        py.pedir(metodo, ruta, cuerpo)
+        rs.pedir(metodo, ruta, cuerpo)
+        print(f"  ESP {nombre} (cambio intencional)")
+        return None, None
     sp, rp = py.pedir(metodo, ruta, cuerpo)
     sr, rr = rs.pedir(metodo, ruta, cuerpo)
+    if isinstance(rr, dict) and ruta == "/api/estado":
+        rr = {k: v for k, v in rr.items() if k not in CAMPOS_NUEVOS}
     if sp != sr:
         diferencias.append(f"[{nombre}] {metodo} {ruta}: estado HTTP {sp} ≠ {sr} | py={str(rp)[:300]} | rs={str(rr)[:300]}")
     else:
@@ -210,9 +224,11 @@ def ejecutar(py: Servidor, rs: Servidor, con_excel: bool):
             a, b = py.pedir("GET", "/" + rel, crudo=True), rs.pedir("GET", "/" + rel, crudo=True)
             comparaciones += 1
             mismo_texto = a[2].replace(b"\r\n", b"\n") == b[2].replace(b"\r\n", b"\n")
+            if rel in INTERFAZ_CAMBIADA:
+                continue
             if a[:2] != b[:2] or b[2] != original or not mismo_texto:
                 diferencias.append(f"[estático] /{rel}: {a[:2]} ≠ {b[:2]} o contenido distinto del original")
-    for rel in ("/", "/no-existe.css", "/../datos/estadisticos.db", "/js/"):
+    for rel in ("/no-existe.css", "/../datos/estadisticos.db", "/js/"):
         a, b = py.pedir("GET", rel, crudo=True), rs.pedir("GET", rel, crudo=True)
         comparaciones += 1
         if a[:2] != b[:2] or (a[0] == 200 and a[2].replace(b"\r\n", b"\n") != b[2].replace(b"\r\n", b"\n")):

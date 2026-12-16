@@ -37,17 +37,35 @@ pub fn abrir(objetivo: &OsStr) -> io::Result<()> {
 
 /// Carpeta «Documentos» del usuario (la misma que usa el instalador, también si OneDrive la redirige).
 #[cfg(windows)]
-#[expect(unsafe_code, reason = "SHGetKnownFolderPath de la API de Windows, aislada aquí")]
 pub fn documentos() -> Option<PathBuf> {
+    carpeta_conocida(&windows_sys::Win32::UI::Shell::FOLDERID_Documents)
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")))
+}
+
+/// Carpeta «Escritorio» del usuario (también si OneDrive la redirige).
+#[cfg(windows)]
+pub fn escritorio() -> Option<PathBuf> {
+    carpeta_conocida(&windows_sys::Win32::UI::Shell::FOLDERID_Desktop)
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Desktop")))
+}
+
+#[cfg(not(windows))]
+pub fn escritorio() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(|p| PathBuf::from(p).join("Desktop"))
+}
+
+#[cfg(windows)]
+#[expect(unsafe_code, reason = "SHGetKnownFolderPath de la API de Windows, aislada aquí")]
+fn carpeta_conocida(id: &windows_sys::core::GUID) -> Option<PathBuf> {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::System::Com::CoTaskMemFree;
-    use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath};
+    use windows_sys::Win32::UI::Shell::SHGetKnownFolderPath;
 
     let mut ruta: *mut u16 = std::ptr::null_mut();
     // SAFETY: se pasa un GUID válido y un puntero de salida; si la llamada tiene éxito, `ruta` apunta a
     // una cadena terminada en 0 que se copia y se libera una sola vez con CoTaskMemFree.
-    let ok = unsafe { SHGetKnownFolderPath(&FOLDERID_Documents, 0, std::ptr::null_mut(), &mut ruta) } == 0;
+    let ok = unsafe { SHGetKnownFolderPath(id, 0, std::ptr::null_mut(), &mut ruta) } == 0;
     let resultado = if ok && !ruta.is_null() {
         // SAFETY: `ruta` es una cadena UTF-16 terminada en 0 devuelta por la API.
         let largo = (0..).take_while(|&i| unsafe { *ruta.add(i) } != 0).count();
@@ -59,7 +77,7 @@ pub fn documentos() -> Option<PathBuf> {
     };
     // SAFETY: libera la memoria que asignó SHGetKnownFolderPath (admite nulo).
     unsafe { CoTaskMemFree(ruta.cast()) };
-    resultado.or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")))
+    resultado
 }
 
 #[cfg(not(windows))]

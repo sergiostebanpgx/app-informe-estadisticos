@@ -9,6 +9,8 @@ La herramienta está escrita en **Rust** y desde la versión 1.0.0 se llama **In
 - Migración a Rust (informe, pruebas y rendimiento): [docs/MIGRACION_RUST.md](docs/MIGRACION_RUST.md)
 - Diagnóstico, matriz de campos y propuesta: [docs/FASES_1-4_Diagnostico_y_Propuesta.md](docs/FASES_1-4_Diagnostico_y_Propuesta.md)
 - Decisión de arquitectura del listado de Syscolegios: [docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md](docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md)
+- Importar un mes enviado y en revisión: [docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md](docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md)
+- Actualizaciones con confirmación: [docs/ADR-003-actualizaciones-con-confirmacion.md](docs/ADR-003-actualizaciones-con-confirmacion.md)
 - Pruebas y evidencias: [docs/evidencias/REPORTE_PRUEBAS.md](docs/evidencias/REPORTE_PRUEBAS.md)
 
 ## Instalar y actualizar
@@ -31,7 +33,7 @@ informe-estadisticos/
 │  ├─ nucleo/                    rutas de carpetas, base de datos SQLite, errores, utilidades de texto y JSON
 │  ├─ dominio/                   formato F-COL-31 y sus reglas: cálculo, validación, conciliación con Syscolegios
 │  ├─ xlsx/                      lector de .xlsx propio (valores, fórmulas, estilos, combinadas, listas…)
-│  ├─ excel/                     puente con el motor COM, plantilla, generador, hojas de soporte, fidelidad, listado
+│  ├─ excel/                     puente con el motor COM, plantilla, generador, hojas de soporte, fidelidad, listado, detalle
 │  ├─ servicios/                 casos de uso: períodos, novedades, versiones, importación, Syscolegios, consultas
 │  ├─ web/                       servidor local, rutas de la API e interfaz incrustada
 │  ├─ actualizacion.rs           actualización automática desde las Releases de GitHub
@@ -39,7 +41,7 @@ informe-estadisticos/
 │  └─ main.rs                    arranque
 ├─ web/                          interfaz sin cambios (css/, js/, img/, index.html), incrustada en el .exe
 ├─ excel/motor.ps1               motor de escritura con Microsoft Excel (COM), incrustado en el .exe
-├─ tests/                        dominio.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
+├─ tests/                        dominio.rs · importacion.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
 ├─ instalador/                   instalador de Inno Setup y marca de instalación
 ├─ .github/workflows/publicar.yml compila, prueba y publica una versión en cada push a main
 ├─ scripts/compilar.bat          compila y copia el ejecutable

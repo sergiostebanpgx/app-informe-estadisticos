@@ -24,6 +24,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # historial y etiquetas: las notas listan los cambios desde la versión anterior
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -81,10 +83,16 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTAS: ${{ github.event.head_commit.message }}
         run: |
-          $notas = "Para instalar descargue InformeEstadistico-instalador.exe (el .exe suelto es para las actualizaciones automáticas).`n" +
-                   "Los equipos que ya lo tienen instalado se actualizan solos al abrir el programa.`n`n$env:NOTAS"
+          # Notas: los cambios desde la publicación anterior (lo que la ventana muestra al ofrecer la
+          # actualización) y cómo instalar. GitHub conserva todas las publicaciones, la última primero.
+          $anterior = gh release list --limit 1 --json tagName --jq '.[0].tagName'
+          $cambios = if ($anterior) { git log --no-merges --pretty=format:"- %s" "$anterior..HEAD" } else { git log -1 --pretty=format:"- %s" }
+          if (-not $cambios) { $cambios = "- Mejoras y correcciones." }
+          $notas = "## Cambios`n" + ($cambios -join "`n") + "`n`n## Instalar`n" +
+                   "Descargue InformeEstadistico-instalador.exe y ábralo (no pide permisos de administrador).`n" +
+                   "Los equipos que ya lo tienen instalado ven el aviso «Hay una versión nueva» al abrir el programa.`n" +
+                   "El .exe suelto es el que usa la actualización automática."
           gh release create "v$env:VERSION" `
             dist\InformeEstadistico-instalador.exe `
             dist\InformeEstadistico.exe `

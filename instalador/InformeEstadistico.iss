@@ -21,7 +21,11 @@ AppId={{8B1F0C2E-5A3D-4C7E-9F21-6D4B2A9E1C53}
 AppName=Informe Estadístico
 AppVersion={#Version}
 AppVerName=Informe Estadístico {#Version}
-AppPublisher=Colegio Las Margaritas IED
+AppPublisher=Sergio Steban Parra Guarnizo
+AppPublisherURL=https://nemeziz.dev
+AppSupportURL=https://sergiostebanpgx.nemeziz.dev
+AppUpdatesURL=https://github.com/sergiostebanpgx/app-informe-estadisticos/releases
+AppComments=Estadístico de matrículas F-COL-31 – Colegio Las Margaritas IED
 DefaultDirName={localappdata}\Programs\InformeEstadistico
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -41,9 +45,6 @@ ShowLanguageDialog=no
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
-[Tasks]
-Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"
-
 [Dirs]
 Name: "{#Datos}"; Flags: uninsneveruninstall
 
@@ -62,7 +63,7 @@ Source: "instalado.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\Informe Estadístico"; Filename: "{app}\InformeEstadistico.exe"; WorkingDir: "{app}"
 Name: "{userprograms}\Carpeta de datos de Informe Estadístico"; Filename: "{code:CarpetaDatos}"
-Name: "{userdesktop}\Informe Estadístico"; Filename: "{app}\InformeEstadistico.exe"; WorkingDir: "{app}"; Tasks: escritorio
+Name: "{userdesktop}\Informe Estadístico"; Filename: "{app}\InformeEstadistico.exe"; WorkingDir: "{app}"
 
 [Run]
 Filename: "{app}\InformeEstadistico.exe"; Description: "Abrir Informe Estadístico"; Flags: nowait postinstall skipifsilent
@@ -70,6 +71,7 @@ Filename: "{app}\InformeEstadistico.exe"; Description: "Abrir Informe Estadísti
 [UninstallDelete]
 Type: files; Name: "{app}\InformeEstadistico.exe.anterior"
 Type: files; Name: "{app}\InformeEstadistico.exe.nuevo"
+Type: files; Name: "{app}\escritorio.txt"
 
 [Code]
 var

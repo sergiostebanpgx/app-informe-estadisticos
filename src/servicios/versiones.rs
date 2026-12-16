@@ -15,7 +15,7 @@ use crate::nucleo::db::ahora;
 use crate::nucleo::{Error, Resultado};
 
 /// Deja el archivo en solo lectura (las versiones enviadas no cambian).
-fn solo_lectura(ruta: &Path) -> Resultado<()> {
+pub(crate) fn solo_lectura(ruta: &Path) -> Resultado<()> {
     if ruta.exists() {
         let mut permisos = fs::metadata(ruta)?.permissions();
         permisos.set_readonly(true);

@@ -164,7 +164,7 @@ fn p02(en: &Entorno) -> Prueba {
     let cfg = json!({"rector_nombre": "Nombre Rectora Prueba", "rector_cargo": "Rectora",
                      "secretaria_nombre": "Nombre Secretario Prueba", "secretaria_cargo": "Secretario Académico"});
     e(en.db.guardar_config(cfg.as_object().unwrap_or(&Map::new())))?;
-    let r = e(S::importacion::importar_cuadro(&en.ctx(), &en.dic_real, 2025, 12, None))?;
+    let r = e(S::importacion::importar_cuadro(&en.ctx(), &en.dic_real, 2025, 12, None, None))?;
     let t = &r["total"];
     afirmar!(t["C"] == json!(522) && t["G"] == json!(9) && t["K"] == json!(513), "Totales importados {t}");
     afirmar!(r["avisos"].as_array().is_some_and(Vec::is_empty), "Avisos: {}", r["avisos"]);
@@ -655,7 +655,7 @@ fn p11(en: &Entorno) -> Prueba {
     let ctx = en.ctx();
     // Diciembre real con su listado (hoja «Reporte Syscolegios») como punto de partida, en un año aparte
     let nombre = en.dic_real.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let r = e(S::importacion::importar_cuadro(&ctx, &en.dic_real, 2040, 12, Some(&nombre)))?;
+    let r = e(S::importacion::importar_cuadro(&ctx, &en.dic_real, 2040, 12, Some(&nombre), None))?;
     afirmar!(r["listado"]["total"] == json!(513), "Listado de diciembre importado: {}", r["listado"]);
     let dic_pid = en.pid(2040, 12)?;
     let lst_dic = e(SY::listado_de(&en.db, dic_pid))?.ok_or("sin listado de diciembre")?;

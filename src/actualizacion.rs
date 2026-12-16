@@ -1,9 +1,10 @@
 //! Actualización automática desde las publicaciones (Releases) del repositorio en GitHub.
 //!
 //! Solo en una instalación (no en copias portátiles ni en desarrollo) y al abrir el programa, antes de
-//! levantar el servidor: así nunca interrumpe una generación ni un formulario a medio llenar.
-//! 1. consulta la última publicación; si su versión es mayor que la de este ejecutable,
-//! 2. descarga el ejecutable nuevo y su SHA-256 publicado y verifica que coincidan,
+//! levantar el servidor: así nunca interrumpe una generación ni un formulario a medio llenar (ADR-003).
+//! 1. consulta la última publicación; si su versión es mayor que la de este ejecutable, **pregunta**
+//!    (Actualizar ahora / Ahora no) mostrando las notas de la publicación;
+//! 2. si se acepta, descarga el ejecutable nuevo y su SHA-256 publicado y verifica que coincidan,
 //! 3. reemplaza el ejecutable (el anterior queda como `.anterior` hasta el siguiente inicio),
 //! 4. y el programa se vuelve a abrir con la versión nueva.
 //!
@@ -13,7 +14,7 @@
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -38,6 +39,37 @@ pub struct Publicacion {
     pub version: String,
     pub url_exe: String,
     pub url_sha256: String,
+    /// Cambios de la versión (sección «Cambios» de las notas de la publicación).
+    pub notas: String,
+}
+
+/// Versión nueva que la usuaria decidió instalar más tarde («Ahora no»); la interfaz la avisa.
+static PENDIENTE: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn marcar_pendiente(version: &str) {
+    *PENDIENTE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(version.to_string());
+}
+
+pub fn version_pendiente() -> Option<String> {
+    PENDIENTE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
+
+/// Los cambios de las notas: la sección «## Cambios» si existe; si no, todo el texto.
+pub fn cambios(cuerpo: &str) -> String {
+    let mut dentro = false;
+    let mut lineas = Vec::new();
+    for l in cuerpo.lines() {
+        let t = l.trim();
+        if t.starts_with("## ") || t.starts_with("# ") {
+            dentro = t.trim_start_matches('#').trim().eq_ignore_ascii_case("cambios");
+            continue;
+        }
+        if dentro {
+            lineas.push(t.to_string());
+        }
+    }
+    let texto = if lineas.is_empty() { cuerpo.trim().to_string() } else { lineas.join("\n").trim().to_string() };
+    texto.chars().take(1500).collect()
 }
 
 /// Lee la respuesta de `releases/latest` de la API de GitHub.
@@ -51,7 +83,8 @@ pub fn interpretar(json: &Value) -> Option<Publicacion> {
             .and_then(|a| a.get("browser_download_url")?.as_str())
             .map(str::to_string)
     };
-    Some(Publicacion { url_exe: url(ARCHIVO_EXE)?, url_sha256: url(&format!("{ARCHIVO_EXE}.sha256"))?, version })
+    let notas = cambios(json.get("body").and_then(Value::as_str).unwrap_or(""));
+    Some(Publicacion { url_exe: url(ARCHIVO_EXE)?, url_sha256: url(&format!("{ARCHIVO_EXE}.sha256"))?, version, notas })
 }
 
 fn numeros(v: &str) -> Option<Vec<u64>> {
@@ -144,11 +177,19 @@ pub fn buscar_y_aplicar(exe: &Path) -> Resultado<Option<String>> {
 
 /// Igual que `buscar_y_aplicar`, avisando la versión antes de empezar la descarga.
 pub fn buscar_y_aplicar_con(exe: &Path, al_descargar: impl Fn(&str)) -> Resultado<Option<String>> {
-    let Some(p) = ultima_publicacion()? else { return Ok(None) };
-    if !es_mas_nueva(&p.version, version_actual()) {
-        return Ok(None);
-    }
+    let Some(p) = buscar()? else { return Ok(None) };
     al_descargar(&p.version);
+    aplicar(exe, &p)?;
+    Ok(Some(p.version))
+}
+
+/// La última publicación si es más nueva que este ejecutable.
+pub fn buscar() -> Resultado<Option<Publicacion>> {
+    Ok(ultima_publicacion()?.filter(|p| es_mas_nueva(&p.version, version_actual())))
+}
+
+/// Descarga la publicación, verifica su SHA-256 y reemplaza el ejecutable.
+pub fn aplicar(exe: &Path, p: &Publicacion) -> Resultado<()> {
     let agente = agente(Duration::from_secs(120))?;
     let esperado = leer_sha256(&String::from_utf8_lossy(&bajar(&agente, &p.url_sha256)?))
         .ok_or_else(|| Error::interno("La suma SHA-256 publicada no es válida"))?;
@@ -158,7 +199,7 @@ pub fn buscar_y_aplicar_con(exe: &Path, al_descargar: impl Fn(&str)) -> Resultad
         return Err(Error::interno("El archivo descargado no coincide con la suma SHA-256 publicada; no se instaló"));
     }
     reemplazar(exe, &nuevo)?;
-    Ok(Some(p.version))
+    Ok(())
 }
 
 #[cfg(test)]
@@ -184,6 +225,8 @@ mod pruebas {
         let p = interpretar(&j).unwrap();
         assert_eq!((p.version.as_str(), p.url_exe.as_str()), ("1.0.15", "https://x/e.exe"));
         assert!(interpretar(&json!({"tag_name": "v2.0.1", "assets": []})).is_none());
+        assert_eq!(cambios("## Cambios\n- Uno\n- Dos\n\n## Instalar\nDescargue…"), "- Uno\n- Dos");
+        assert_eq!(cambios("Solo texto"), "Solo texto");
         let h = "A".repeat(64);
         assert_eq!(leer_sha256(&format!("{h}  InformeEstadistico.exe\n")), Some(h.to_lowercase()));
         assert_eq!(leer_sha256("abc"), None);

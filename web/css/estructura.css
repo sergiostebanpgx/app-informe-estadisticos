@@ -26,6 +26,10 @@
 .menu__enlace.es-activo::after { content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--color-fg); }
 .lateral__pie { border-top: 1px solid var(--color-line); padding: 14px 10px 4px; }
 .lateral__nota { font-size: 12px; color: var(--color-muted); line-height: 1.6; }
+.lateral__creditos { margin-top: 8px; }
+.lateral__creditos a { color: var(--color-fg-soft); text-decoration: none; transition: color var(--duration-hover) var(--ease-out); }
+.lateral__creditos a:hover { color: var(--color-fg); text-decoration: underline; }
+.lateral__aviso { margin-top: 8px; color: var(--verde); }
 .velo { display: none; }
 
 .principal { min-height: 100svh; margin-left: calc(var(--lateral) + var(--gap-flotante)); display: flex; flex-direction: column; }

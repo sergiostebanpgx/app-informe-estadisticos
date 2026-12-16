@@ -15,7 +15,7 @@ Esta herramienta diligencia cada mes el formato oficial **F-COL-31 V3** sin camb
 - **Instalación (una sola vez):** descargue `InformeEstadistico-instalador.exe` de la última versión en <https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest> y ábralo. No pide permisos de administrador. Si Windows muestra «Windows protegió su PC», pulse **Más información → Ejecutar de todas formas** (el programa no tiene firma digital comercial).
   Si ya usaba la herramienta en una carpeta, el instalador le pide el archivo `datos\estadisticos.db` de esa carpeta para copiar sus datos y reportes. La carpeta anterior no se modifica.
 - Para abrir la herramienta use el acceso **Informe Estadístico** del menú Inicio o del escritorio. Se abre en su propia ventana, como cualquier programa.
-- **Actualizaciones automáticas:** cada vez que se abre, la herramienta revisa si hay una versión nueva y, si la hay, la instala sola en unos segundos («Descargando la versión…»). Sin internet abre normalmente con la versión que tiene.
+- **Versiones nuevas:** al abrir, la herramienta revisa si hay una versión nueva. Si la hay, muestra **«Hay una versión nueva»** con lo que cambia y dos botones: **Actualizar ahora** (se descarga, se instala y se vuelve a abrir en unos segundos; sus datos no cambian) o **Ahora no** (abre la versión que tiene; en la barra lateral queda el aviso y la próxima vez que abra se lo vuelve a preguntar). Sin internet abre normalmente.
 - Para salir, cierre la ventana. Si genera un Excel, espere a que termine antes de cerrarla.
 - Sus datos no salen del equipo: la revisión de actualizaciones solo consulta la página pública de versiones.
 
@@ -40,7 +40,14 @@ En **Configuración** escriba:
 
 ## 3. Punto de partida (una sola vez)
 
-En **Períodos → Importar un cuadro ya reportado**, seleccione el Excel de **diciembre 2025** ya enviado, mes *Diciembre* y año *2025*, y pulse *Importar*. Queda de solo lectura y sirve de referencia para enero.
+En **Períodos → Importar un reporte ya enviado**, seleccione el Excel de **diciembre 2025** ya enviado, *El reporte está: Aprobado*, mes *Diciembre* y año *2025*, y pulse *Importar reporte*. Queda de solo lectura y sirve de referencia para enero.
+
+**Un mes que se envió sin la herramienta y todavía está en revisión** (por ejemplo, el V1 de enero 2026 hecho a mano): impórtelo con *El reporte está: Enviado, en revisión* y la versión enviada (V1). Si tiene el listado de Syscolegios de ese mes, adjúntelo en la misma pantalla. La herramienta:
+- lee el cuadro y las novedades del «Detalle novedades» y deja el mes **enviado en esa versión**, con su Excel tal como se envió;
+- muestra un **informe**: si el detalle cuadra con el cuadro curso por curso, si el cuadro coincide con Syscolegios y los errores o advertencias del formato (pestaña *Validación*);
+- desde ahí sigue el proceso normal: **Aprobar y cerrar** (genera el PDF) o **Registrar ajustes solicitados** (abre el V2 con las novedades ya cargadas).
+
+Si ya lo había importado como aprobado, quítelo con **Eliminar** en la lista de períodos y vuelva a importarlo como enviado. No cree el mes siguiente hasta resolver la revisión: tomaría como matriculados los totales sin aprobar.
 
 ## 4. El trabajo de cada mes
 

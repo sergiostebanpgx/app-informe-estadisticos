@@ -13,11 +13,14 @@ equipo del colegio: al abrir el programa instalado
   └► GET api.github.com/repos/sergiostebanpgx/app-informe-estadisticos/releases/latest
        ¿versión mayor que la propia? ─no─► abre normalmente
                  │ sí
+       «Hay una versión nueva» (cambios de la publicación) ─ Ahora no ─► abre; aviso en la barra lateral
+                 │ Actualizar ahora
        descarga .exe y .sha256 → verifica SHA-256 → reemplaza el .exe → reabre la versión nueva
 ```
 - Solo los cambios que tocan algo distinto de `docs/` y archivos `.md` publican versión.
 - Si una publicación falla en la revisión o en las pruebas, no se crea la Release y nadie recibe esa versión.
-- La actualización ocurre **solo al abrir** el programa, antes de levantar el servidor: nunca interrumpe una generación ni un formulario.
+- La pregunta ocurre **solo al abrir** el programa, antes de levantar el servidor: nunca interrumpe una generación ni un formulario (ADR-003).
+- Las notas de cada publicación listan los cambios desde la anterior (los mensajes de los commits) en la sección «Cambios», que es lo que muestra la pregunta. GitHub conserva todas las publicaciones, la última primero.
 - Sin internet, o si GitHub no responde en unos segundos, el programa abre con la versión instalada.
 - El ejecutable anterior queda como `InformeEstadistico.exe.anterior` hasta el siguiente inicio.
 - La consulta no envía datos del colegio: es la página pública de versiones del repositorio.
@@ -27,7 +30,7 @@ equipo del colegio: al abrir el programa instalado
 |---|---|
 | Programa | `%LOCALAPPDATA%\Programs\InformeEstadistico\` (con `instalado.txt`, que lo marca como instalación). Abre en su propia ventana (WebView2, el motor de Edge incluido en Windows 10 y 11) |
 | Datos, reportes y plantilla | `Documentos\Informe Estadistico\` (`datos\`, `reportes\`, `plantilla\` y el formato oficial, que el programa trae dentro y escribe si falta). Si existe la carpeta del nombre anterior `Documentos\Estadistico F-COL-31\` y no la nueva, se sigue usando esa |
-| Accesos | Menú Inicio: «Estadístico F-COL-31» y «Carpeta de datos…»; escritorio (opcional) |
+| Accesos | Menú Inicio: «Informe Estadístico» y «Carpeta de datos de Informe Estadístico»; escritorio: «Informe Estadístico» (siempre; las instalaciones 1.0.0 lo crean al actualizarse) |
 
 Desinstalar (Configuración → Aplicaciones) quita el programa y deja los datos.
 

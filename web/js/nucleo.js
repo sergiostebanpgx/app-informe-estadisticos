@@ -37,6 +37,12 @@ async function cargarEstado() {
     g.className = "aviso error"; g.textContent = "No se pudo preparar el formato oficial: " + E.estado.plantilla;
   } else g.className = "aviso oculto";
   $("#nombre-colegio").textContent = `Colegio ${titulo(E.estado.config.colegio_nombre)} IED`;
+  if (E.estado.version) $("#version-app").textContent = "v" + E.estado.version;
+  const nueva = $("#version-nueva");
+  if (nueva) {
+    nueva.textContent = E.estado.version_disponible ? `Hay una versión nueva (${E.estado.version_disponible}): cierre y vuelva a abrir el programa para instalarla.` : "";
+    nueva.classList.toggle("oculto", !E.estado.version_disponible);
+  }
 }
 const titulo = (s) => String(s || "").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 

@@ -97,6 +97,8 @@ fn estado(ctx: &Ctx<'_>) -> Resultado<Value> {
         "listas": listas,
         "plantilla": plantilla_ok,
         "periodos": S::periodos::listar_periodos(ctx)?,
+        "version": crate::actualizacion::version_actual(),
+        "version_disponible": crate::actualizacion::version_pendiente(),
     }))
 }
 
@@ -223,7 +225,25 @@ fn atender(rutas: &Rutas, r: &str, partes: &[&str], q: &Consulta, b: &Value) -> 
             let anio = int_py(campo(b, "anio")?)?;
             let mes = int_py(campo(b, "mes")?)?;
             let nombre = opcional(b, "nombre").filter(|v| !v.is_null()).map(str_py);
-            S::importacion::importar_cuadro(&ctx, &ruta_tmp, anio, mes, nombre.as_deref())?
+            // Listado de Syscolegios del mes (opcional) que acompaña el archivo
+            let listado = match opcional(b, "listado").filter(|v| v.is_object()) {
+                Some(l) => {
+                    let n =
+                        ultimo_componente(&opcional(l, "nombre").map(str_py).unwrap_or_else(|| "listado.xlsx".into()));
+                    let suf = sufijo(&n);
+                    let r = tmp.path().join(format!("listado{}", if suf.is_empty() { ".xlsx" } else { &suf }));
+                    std::fs::write(&r, b64(campo(l, "contenido")?)?)?;
+                    Some((r, n))
+                }
+                None => None,
+            };
+            let adjunto = listado.as_ref().map(|(r, n)| (r.as_path(), n.as_str()));
+            if opcional(b, "modo").and_then(Value::as_str) == Some("enviado") {
+                let version = opcional(b, "version").filter(|v| !v.is_null()).map(int_py).transpose()?;
+                S::importacion::importar_enviado(&ctx, &ruta_tmp, anio, mes, nombre.as_deref(), version, adjunto)?
+            } else {
+                S::importacion::importar_cuadro(&ctx, &ruta_tmp, anio, mes, nombre.as_deref(), adjunto)?
+            }
         }
         "listado" => {
             let nombre = match opcional(b, "nombre") {

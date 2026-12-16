@@ -107,8 +107,17 @@ pub fn actualizar_fecha_corte(ctx: &Ctx<'_>, pid: i64, fecha: &str) -> Resultado
 pub fn eliminar_periodo(ctx: &Ctx<'_>, pid: i64) -> Resultado<()> {
     let db = ctx.db;
     let p = R::periodo(db, pid)?;
-    if p.estado != "borrador" || p.version > 0 {
-        return Err(Error::negocio("Solo se puede eliminar un período en borrador que nunca se haya cerrado."));
+    // Se pueden quitar: un borrador que nunca se envió, un cuadro importado y una versión enviada que se
+    // importó de un archivo y aún no tiene ajustes ni cierre (para volver a importarla).
+    let versiones: i64 =
+        db.con().query_row("SELECT COUNT(*) FROM version_cerrada WHERE periodo_id=?", [pid], |r| r.get(0))?;
+    let eliminable = (p.estado == "borrador" && p.version == 0)
+        || p.origen == "importado"
+        || (p.origen == "archivo" && p.estado == "enviado" && versiones == 1);
+    if !eliminable {
+        return Err(Error::negocio(
+            "Solo se puede eliminar un período en borrador que nunca se haya enviado, un cuadro importado o una versión importada que aún no tiene ajustes ni cierre.",
+        ));
     }
     let (sa, sm) = if p.mes == 12 { (p.anio + 1, 1) } else { (p.anio, p.mes + 1) };
     if R::periodo_por_mes(db, sa, sm)?.is_some() {

@@ -2,6 +2,7 @@
 //! generador y verificaciones, hojas de soporte, fidelidad y lectura del listado de Syscolegios.
 
 pub mod com;
+pub mod detalle;
 pub mod fidelidad;
 pub mod generador;
 pub mod listado;

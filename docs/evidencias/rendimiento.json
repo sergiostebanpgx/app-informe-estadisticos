@@ -1,0 +1,954 @@
+{
+ "corridas_sin_excel": [
+  [
+   {
+    "version": "Python (EXE PyInstaller)",
+    "arranque_ms": 2681,
+    "reposo": {
+     "ws_mb": 64.5,
+     "pico_mb": 64.5,
+     "privada_mb": 520.4,
+     "cpu_ms": 1172
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 76.22,
+      "p95_ms": 95.51,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 13.63,
+      "p95_ms": 15.73,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 17.71,
+      "p95_ms": 18.95,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 117.43,
+      "p95_ms": 167.67,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 53.94,
+      "p95_ms": 74.06,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 14.43,
+      "p95_ms": 16.96,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 12.45,
+      "p95_ms": 14.46,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 9.65,
+      "p95_ms": 11.27,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 119.02,
+     "p95_ms": 146.26,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 429.11,
+     "p95_ms": 437.92,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 11.82,
+     "por_segundo": 20.3,
+     "p95_ms": 471.6,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 74.4,
+     "pico_mb": 75.0,
+     "privada_mb": 530.3,
+     "cpu_ms": 41359
+    }
+   },
+   {
+    "version": "Python (python -m app)",
+    "arranque_ms": 2208,
+    "reposo": {
+     "ws_mb": 54.1,
+     "pico_mb": 54.5,
+     "privada_mb": 519.0,
+     "cpu_ms": 1625
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 146.78,
+      "p95_ms": 209.07,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 37.6,
+      "p95_ms": 58.05,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 63.9,
+      "p95_ms": 81.89,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 298.0,
+      "p95_ms": 421.64,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 118.13,
+      "p95_ms": 129.3,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 30.41,
+      "p95_ms": 35.8,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 19.77,
+      "p95_ms": 25.38,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 16.15,
+      "p95_ms": 19.82,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 213.31,
+     "p95_ms": 235.78,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 833.44,
+     "p95_ms": 905.08,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 18.89,
+     "por_segundo": 12.7,
+     "p95_ms": 798.4,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 63.7,
+     "pico_mb": 64.9,
+     "privada_mb": 527.6,
+     "cpu_ms": 70125
+    }
+   },
+   {
+    "version": "Rust",
+    "arranque_ms": 566,
+    "reposo": {
+     "ws_mb": 9.7,
+     "pico_mb": 13.1,
+     "privada_mb": 1.9,
+     "cpu_ms": 62
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 7.0,
+      "p95_ms": 9.47,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 5.83,
+      "p95_ms": 7.29,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 11.06,
+      "p95_ms": 14.76,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 16.24,
+      "p95_ms": 22.56,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 15.98,
+      "p95_ms": 22.21,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 8.65,
+      "p95_ms": 10.48,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 4.49,
+      "p95_ms": 5.42,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 6.1,
+      "p95_ms": 8.07,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 101.09,
+     "p95_ms": 107.32,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 313.42,
+     "p95_ms": 336.26,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 1.28,
+     "por_segundo": 188.1,
+     "p95_ms": 78.3,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 19.3,
+     "pico_mb": 45.5,
+     "privada_mb": 11.0,
+     "cpu_ms": 7984
+    }
+   }
+  ],
+  [
+   {
+    "version": "Python (EXE PyInstaller)",
+    "arranque_ms": 3289,
+    "reposo": {
+     "ws_mb": 65.0,
+     "pico_mb": 65.0,
+     "privada_mb": 520.8,
+     "cpu_ms": 2141
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 159.82,
+      "p95_ms": 195.26,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 25.2,
+      "p95_ms": 32.32,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 30.04,
+      "p95_ms": 38.24,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 251.33,
+      "p95_ms": 294.97,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 76.67,
+      "p95_ms": 106.87,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 22.24,
+      "p95_ms": 31.12,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 14.27,
+      "p95_ms": 18.97,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 13.7,
+      "p95_ms": 19.61,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 164.92,
+     "p95_ms": 209.28,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 693.63,
+     "p95_ms": 776.16,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 18.99,
+     "por_segundo": 12.6,
+     "p95_ms": 789.5,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 74.6,
+     "pico_mb": 75.8,
+     "privada_mb": 529.5,
+     "cpu_ms": 66578
+    }
+   },
+   {
+    "version": "Python (python -m app)",
+    "arranque_ms": 2726,
+    "reposo": {
+     "ws_mb": 54.1,
+     "pico_mb": 54.5,
+     "privada_mb": 519.0,
+     "cpu_ms": 2047
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 157.45,
+      "p95_ms": 212.7,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 28.36,
+      "p95_ms": 30.76,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 39.66,
+      "p95_ms": 44.75,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 244.1,
+      "p95_ms": 300.55,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 94.32,
+      "p95_ms": 119.97,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 26.41,
+      "p95_ms": 33.89,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 16.49,
+      "p95_ms": 21.61,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 16.71,
+      "p95_ms": 20.36,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 194.08,
+     "p95_ms": 210.9,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 751.91,
+     "p95_ms": 866.99,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 18.68,
+     "por_segundo": 12.9,
+     "p95_ms": 755.8,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 63.9,
+     "pico_mb": 65.0,
+     "privada_mb": 528.0,
+     "cpu_ms": 68828
+    }
+   },
+   {
+    "version": "Rust",
+    "arranque_ms": 565,
+    "reposo": {
+     "ws_mb": 9.7,
+     "pico_mb": 13.1,
+     "privada_mb": 1.8,
+     "cpu_ms": 62
+    },
+    "latencias": {
+     "/api/estado": {
+      "mediana_ms": 6.62,
+      "p95_ms": 8.04,
+      "n": 40
+     },
+     "/api/periodos": {
+      "mediana_ms": 7.28,
+      "p95_ms": 8.72,
+      "n": 40
+     },
+     "/api/periodos/2": {
+      "mediana_ms": 10.85,
+      "p95_ms": 15.06,
+      "n": 40
+     },
+     "/api/periodos/2/validar": {
+      "mediana_ms": 18.22,
+      "p95_ms": 24.48,
+      "n": 40
+     },
+     "/api/periodos/2/syscolegios": {
+      "mediana_ms": 14.98,
+      "p95_ms": 21.63,
+      "n": 40
+     },
+     "/api/periodos/1/syscolegios": {
+      "mediana_ms": 8.79,
+      "p95_ms": 11.03,
+      "n": 40
+     },
+     "/api/serie": {
+      "mediana_ms": 4.61,
+      "p95_ms": 5.83,
+      "n": 40
+     },
+     "/api/comparar?a=1&b=2": {
+      "mediana_ms": 6.79,
+      "p95_ms": 7.82,
+      "n": 40
+     }
+    },
+    "listado_xlsx": {
+     "mediana_ms": 88.1,
+     "p95_ms": 101.05,
+     "n": 8
+    },
+    "importar_fcol31": {
+     "mediana_ms": 318.86,
+     "p95_ms": 384.87,
+     "n": 6
+    },
+    "carga": {
+     "peticiones": 240,
+     "hilos": 8,
+     "duracion_s": 1.18,
+     "por_segundo": 203.3,
+     "p95_ms": 76.3,
+     "errores": 0
+    },
+    "final": {
+     "ws_mb": 21.1,
+     "pico_mb": 45.7,
+     "privada_mb": 14.8,
+     "cpu_ms": 8281
+    }
+   }
+  ]
+ ],
+ "corrida_con_excel": [
+  {
+   "version": "Python (EXE PyInstaller)",
+   "arranque_ms": 2931,
+   "reposo": {
+    "ws_mb": 63.3,
+    "pico_mb": 63.3,
+    "privada_mb": 520.4,
+    "cpu_ms": 1109
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 93.66,
+     "p95_ms": 113.19,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 30.33,
+     "p95_ms": 35.29,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 30.2,
+     "p95_ms": 36.19,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 126.82,
+     "p95_ms": 143.92,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 61.94,
+     "p95_ms": 64.76,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 31.42,
+     "p95_ms": 36.07,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 31.35,
+     "p95_ms": 33.3,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 30.54,
+     "p95_ms": 32.73,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 119.4,
+    "p95_ms": 128.88,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 387.11,
+    "p95_ms": 403.16,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 9.23,
+    "por_segundo": 26.0,
+    "p95_ms": 396.5,
+    "errores": 0
+   },
+   "generar_excel": {
+    "mediana_ms": 21681.14,
+    "p95_ms": 21613.04,
+    "n": 2
+   },
+   "final": {
+    "ws_mb": 191.4,
+    "pico_mb": 198.1,
+    "privada_mb": 647.5,
+    "cpu_ms": 39656
+   }
+  },
+  {
+   "version": "Python (python -m app)",
+   "arranque_ms": 1617,
+   "reposo": {
+    "ws_mb": 53.8,
+    "pico_mb": 53.8,
+    "privada_mb": 519.4,
+    "cpu_ms": 953
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 93.1,
+     "p95_ms": 105.25,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 31.32,
+     "p95_ms": 34.79,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 30.87,
+     "p95_ms": 32.61,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 126.77,
+     "p95_ms": 150.66,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 59.39,
+     "p95_ms": 66.66,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 31.44,
+     "p95_ms": 34.9,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 30.14,
+     "p95_ms": 32.61,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 30.55,
+     "p95_ms": 33.18,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 118.1,
+    "p95_ms": 120.78,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 396.95,
+    "p95_ms": 400.01,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 9.06,
+    "por_segundo": 26.5,
+    "p95_ms": 355.6,
+    "errores": 0
+   },
+   "generar_excel": {
+    "mediana_ms": 21055.78,
+    "p95_ms": 20669.32,
+    "n": 2
+   },
+   "final": {
+    "ws_mb": 179.6,
+    "pico_mb": 187.1,
+    "privada_mb": 645.1,
+    "cpu_ms": 38969
+   }
+  },
+  {
+   "version": "Rust",
+   "arranque_ms": 553,
+   "reposo": {
+    "ws_mb": 9.5,
+    "pico_mb": 12.9,
+    "privada_mb": 1.9,
+    "cpu_ms": 31
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 15.69,
+     "p95_ms": 25.4,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 10.03,
+     "p95_ms": 27.14,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 30.29,
+     "p95_ms": 32.25,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 31.21,
+     "p95_ms": 33.54,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 30.03,
+     "p95_ms": 33.33,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 23.01,
+     "p95_ms": 32.2,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 13.95,
+     "p95_ms": 27.36,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 15.16,
+     "p95_ms": 24.35,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 81.62,
+    "p95_ms": 94.89,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 215.06,
+    "p95_ms": 221.6,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 1.24,
+    "por_segundo": 193.9,
+    "p95_ms": 92.5,
+    "errores": 0
+   },
+   "generar_excel": {
+    "mediana_ms": 19190.49,
+    "p95_ms": 18997.97,
+    "n": 2
+   },
+   "final": {
+    "ws_mb": 20.1,
+    "pico_mb": 89.9,
+    "privada_mb": 11.7,
+    "cpu_ms": 4547
+   }
+  }
+ ],
+ "mejor_de_cada_version": [
+  {
+   "version": "Python (EXE PyInstaller)",
+   "arranque_ms": 2681,
+   "reposo": {
+    "ws_mb": 64.5,
+    "pico_mb": 65.0,
+    "privada_mb": 520.8,
+    "cpu_ms": 2141
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 76.22,
+     "p95_ms": 195.26,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 13.63,
+     "p95_ms": 32.32,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 17.71,
+     "p95_ms": 38.24,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 117.43,
+     "p95_ms": 294.97,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 53.94,
+     "p95_ms": 106.87,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 14.43,
+     "p95_ms": 31.12,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 12.45,
+     "p95_ms": 18.97,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 9.65,
+     "p95_ms": 19.61,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 119.02,
+    "p95_ms": 209.28,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 429.11,
+    "p95_ms": 776.16,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 18.99,
+    "por_segundo": 20.3,
+    "p95_ms": 471.6,
+    "errores": 0
+   },
+   "final": {
+    "ws_mb": 74.6,
+    "pico_mb": 75.0,
+    "privada_mb": 529.5,
+    "cpu_ms": 41359
+   },
+   "generar_excel": {
+    "mediana_ms": 21681.14,
+    "p95_ms": 21613.04,
+    "n": 2
+   }
+  },
+  {
+   "version": "Python (python -m app)",
+   "arranque_ms": 2208,
+   "reposo": {
+    "ws_mb": 54.1,
+    "pico_mb": 54.5,
+    "privada_mb": 519.0,
+    "cpu_ms": 2047
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 146.78,
+     "p95_ms": 212.7,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 28.36,
+     "p95_ms": 30.76,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 39.66,
+     "p95_ms": 44.75,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 244.1,
+     "p95_ms": 300.55,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 94.32,
+     "p95_ms": 119.97,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 26.41,
+     "p95_ms": 33.89,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 16.49,
+     "p95_ms": 21.61,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 16.15,
+     "p95_ms": 20.36,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 194.08,
+    "p95_ms": 210.9,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 751.91,
+    "p95_ms": 866.99,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 18.68,
+    "por_segundo": 12.9,
+    "p95_ms": 755.8,
+    "errores": 0
+   },
+   "final": {
+    "ws_mb": 63.9,
+    "pico_mb": 64.9,
+    "privada_mb": 528.0,
+    "cpu_ms": 68828
+   },
+   "generar_excel": {
+    "mediana_ms": 21055.78,
+    "p95_ms": 20669.32,
+    "n": 2
+   }
+  },
+  {
+   "version": "Rust",
+   "arranque_ms": 565,
+   "reposo": {
+    "ws_mb": 9.7,
+    "pico_mb": 13.1,
+    "privada_mb": 1.8,
+    "cpu_ms": 62
+   },
+   "latencias": {
+    "/api/estado": {
+     "mediana_ms": 6.62,
+     "p95_ms": 8.04,
+     "n": 40
+    },
+    "/api/periodos": {
+     "mediana_ms": 5.83,
+     "p95_ms": 8.72,
+     "n": 40
+    },
+    "/api/periodos/2": {
+     "mediana_ms": 10.85,
+     "p95_ms": 15.06,
+     "n": 40
+    },
+    "/api/periodos/2/validar": {
+     "mediana_ms": 16.24,
+     "p95_ms": 24.48,
+     "n": 40
+    },
+    "/api/periodos/2/syscolegios": {
+     "mediana_ms": 14.98,
+     "p95_ms": 21.63,
+     "n": 40
+    },
+    "/api/periodos/1/syscolegios": {
+     "mediana_ms": 8.65,
+     "p95_ms": 11.03,
+     "n": 40
+    },
+    "/api/serie": {
+     "mediana_ms": 4.49,
+     "p95_ms": 5.83,
+     "n": 40
+    },
+    "/api/comparar?a=1&b=2": {
+     "mediana_ms": 6.1,
+     "p95_ms": 7.82,
+     "n": 40
+    }
+   },
+   "listado_xlsx": {
+    "mediana_ms": 88.1,
+    "p95_ms": 101.05,
+    "n": 8
+   },
+   "importar_fcol31": {
+    "mediana_ms": 313.42,
+    "p95_ms": 384.87,
+    "n": 6
+   },
+   "carga": {
+    "peticiones": 240,
+    "hilos": 8,
+    "duracion_s": 1.18,
+    "por_segundo": 203.3,
+    "p95_ms": 76.3,
+    "errores": 0
+   },
+   "final": {
+    "ws_mb": 21.1,
+    "pico_mb": 45.5,
+    "privada_mb": 14.8,
+    "cpu_ms": 7984
+   },
+   "generar_excel": {
+    "mediana_ms": 19190.49,
+    "p95_ms": 18997.97,
+    "n": 2
+   }
+  }
+ ]
+}

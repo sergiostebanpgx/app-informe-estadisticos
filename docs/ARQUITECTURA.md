@@ -1,7 +1,7 @@
 # Arquitectura – Estadístico de matrículas F-COL-31
 
-Documento de diseño del sistema (15-12-2026). Describe cómo está organizado el proyecto, por qué y qué revisar si crece.
-La reorganización **no cambia el comportamiento ni el aspecto**: colores, tipografía y diseño de la interfaz son los mismos (sistema visual de ReserGo).
+Documento de diseño del sistema (16-12-2026, versión 2 en Rust). Describe cómo está organizado el proyecto, por qué y qué revisar si crece.
+La migración a Rust **no cambia el comportamiento ni el aspecto**: la interfaz (colores, tipografía, componentes) se sirve byte a byte igual, la API responde lo mismo y la base de datos es la misma. El detalle de la migración y sus mediciones está en [MIGRACION_RUST.md](MIGRACION_RUST.md). La versión anterior (Python) queda en la etiqueta de git `respaldo-python-v1`.
 
 ## 1. Requisitos
 
@@ -12,140 +12,105 @@ La reorganización **no cambia el comportamiento ni el aspecto**: colores, tipog
 - Manejar versiones: enviar a revisión, abrir ajustes (V1, V2…) y aprobar y cerrar. Conservar el histórico y comparar meses.
 
 **No funcionales**
-- Un equipo Windows con Microsoft Excel y una sola usuaria a la vez. Unos 520 estudiantes y unas 12 generaciones al año: la carga es mínima.
+- Un equipo Windows con Microsoft Excel y una sola usuaria a la vez. Unos 520 estudiantes y unas 12 generaciones al año.
 - Sin internet, salvo las fuentes tipográficas, que son opcionales. Los datos de menores no salen del equipo.
 - Fidelidad absoluta al formato oficial y trazabilidad: se conservan todas las versiones enviadas.
-- Mantenible por una persona: Python estándar, `openpyxl` y SQLite, sin frameworks.
+- Un solo ejecutable sin instalar nada más (ni Python ni bibliotecas): interfaz, motor de Excel y SQLite van dentro.
 
-**Restricciones:** Excel es la única forma confiable de escribir el formato sin perder listas desplegables ni encabezados (ver diagnóstico, hallazgo 1.7-19).
+**Restricciones:** Excel es la única forma confiable de escribir el formato sin perder listas desplegables ni encabezados (ver diagnóstico, hallazgo 1.7-19). Por eso la escritura sigue en `excel/motor.ps1` (Excel COM); todo lo demás es Rust.
 
 ## 2. Diseño general (capas)
 
 ```
             Navegador (127.0.0.1)                          Microsoft Excel (COM)
   ┌──────────────────────────────────┐                  ┌──────────────────────────┐
-  │ web/static  (HTML + CSS + JS)    │                  │ excel/motor.ps1          │
-  │  css/: tokens · base · …         │                  │  escribe, inserta filas, │
-  │  js/: nucleo · controles · vistas│                  │  hojas de soporte, PDF   │
-  └───────────────┬──────────────────┘                  └────────────▲─────────────┘
-                  │ JSON (fetch)                                     │ trabajo JSON
+  │ web/  (HTML + CSS + JS, sin      │                  │ excel/motor.ps1          │
+  │ cambios; incrustados en el .exe) │                  │  escribe, inserta filas, │
+  └───────────────┬──────────────────┘                  │  hojas de soporte, PDF   │
+                  │ JSON (fetch)                        └────────────▲─────────────┘
   ┌───────────────▼──────────────────┐   ┌──────────────────────────┴─────────────┐
-  │ web/servidor.py  (rutas /api/…)  │   │ excel/  com · plantilla · generador ·   │
-  └───────────────┬──────────────────┘   │         soportes · fidelidad · listado  │
-                  │ casos de uso         └──────────────▲──────────────────────────┘
-  ┌───────────────▼──────────────────────────────────────┴─┐
-  │ servicios/  periodos · novedades · versiones ·          │
-  │             importacion · syscolegios · consultas       │
-  └───────────────┬─────────────────────────────────────────┘
-                  │ reglas puras + consultas
+  │ src/web  servidor · api · estát. │   │ src/excel  com · plantilla · generador · │
+  └───────────────┬──────────────────┘   │   soportes · fidelidad · listado         │
+                  │ casos de uso         └──────────────▲───────────▲──────────────┘
+  ┌───────────────▼──────────────────────────────────────┴─┐         │ lee .xlsx
+  │ src/servicios  periodos · novedades · versiones ·       │   ┌─────┴──────────────┐
+  │               importacion · syscolegios · consultas     │   │ src/xlsx (lector   │
+  └───────────────┬─────────────────────────────────────────┘   │ propio: zip + XML) │
+                  │ reglas puras + consultas                    └────────────────────┘
   ┌───────────────▼─────────────────────────────────────────┐
-  │ dominio/  formato · calculo · validacion · conciliacion │
+  │ src/dominio  formato · calculo · validacion ·           │
+  │              conciliacion · mensajes                    │
   └───────────────┬─────────────────────────────────────────┘
   ┌───────────────▼─────────────────────────────────────────┐
-  │ nucleo/  rutas · db (SQLite) · errores                  │
+  │ src/nucleo  rutas · db (SQLite) · errores · texto ·     │
+  │             json_py                                     │
   └─────────────────────────────────────────────────────────┘
 ```
 
-**Regla de dependencias:** cada capa usa solo las de abajo. La única excepción es `excel/`, que usa `dominio/` para saber qué escribir.
+**Regla de dependencias:** `web → servicios → (dominio, excel) → (xlsx, nucleo)`. El dominio no conoce Excel ni HTTP: los catálogos de las listas desplegables que necesita la validación se le pasan como parámetro (`validar(db, pid, &listas)`), en lugar de leerlos él mismo como hacía la versión anterior.
 
-- `web → servicios → (dominio, excel) → nucleo`
-- `excel → dominio → nucleo`
-- `dominio` no importa nada de `excel`, `servicios` ni `web`.
-
-| Paquete | Responsabilidad | Módulos |
+| Módulo | Responsabilidad | Archivos |
 |---|---|---|
-| `nucleo/` | Configuración, rutas de carpetas, base de datos y errores comunes | `rutas.py`, `db.py`, `errores.py` |
-| `dominio/` | El formato F-COL-31 y sus reglas, sin Excel ni HTTP | `formato.py` (celdas, cursos, tablas, distribución del detalle), `calculo.py` (cuadro K = C+D+F−G−H+J, detalle, consolidados), `validacion.py` (V01–V22), `conciliacion.py` (Syscolegios V27–V32, datos de soporte) |
-| `excel/` | Todo lo que lee o escribe archivos Excel | `motor.ps1` (Excel COM), `com.py` (puente), `plantilla.py` (plantilla limpia, listas), `generador.py` (reporte + verificaciones V01–V33), `soportes.py` (hojas Conteo/Género/Edad), `fidelidad.py` (comparación con el formato oficial), `listado.py` (lectura del listado de Syscolegios) |
-| `servicios/` | Casos de uso: lo que la persona hace en la herramienta | `periodos.py`, `novedades.py`, `versiones.py` (enviar, ajustes, aprobar y cerrar), `importacion.py` (cuadro anterior), `syscolegios.py` (cargar listado, sugerencias, matriculados), `consultas.py` (comparar, serie) |
-| `web/` | Servidor HTTP local y la interfaz | `servidor.py`, `static/` |
+| `nucleo/` | Rutas de carpetas, SQLite, errores, utilidades con la semántica de la versión anterior | `rutas.rs`, `db.rs`, `errores.rs`, `texto.rs` (normalizar, fechas, `int()`, `split`…), `json_py.rs` (JSON idéntico a `json.dumps`) |
+| `dominio/` | El formato F-COL-31 y sus reglas | `formato.rs` (celdas, cursos, tablas, `Distribucion`), `calculo.rs` (cuadro K = C+D+F−G−H+J, detalle, consolidados), `validacion.rs` (V05–V22), `conciliacion.rs` (V27–V32, soportes), `mensajes.rs` |
+| `xlsx/` | Lectura de .xlsx (reemplaza a openpyxl): valores, fórmulas compartidas, estilos resueltos, combinadas, dimensiones, comentarios, imágenes | `mod.rs`, `dom.rs`, `estilos.rs`, `formula.rs`, `coord.rs` |
+| `excel/` | Lo que escribe o verifica archivos Excel | `com.rs` (puente con el motor), `plantilla.rs`, `generador.rs` (trabajo + verificaciones V01–V33), `soportes.rs`, `fidelidad.rs`, `listado.rs` |
+| `servicios/` | Casos de uso | `periodos.rs`, `novedades.rs`, `versiones.rs`, `importacion.rs`, `syscolegios.rs`, `consultas.rs` |
+| `web/` | Servidor HTTP local, rutas de la API, interfaz incrustada | `servidor.rs`, `api.rs`, `estaticos.rs`, `sistema.rs` (abrir archivos y navegador) |
+| `main.rs` | Arranque (`--puerto`, `--sin-navegador`), una sola instancia por puerto | |
 
-### Interfaz (`web/static/`)
-Scripts clásicos que se cargan en orden y comparten el estado global `E`, sin compilador ni dependencias:
-
-| Archivo | Contenido |
-|---|---|
-| `css/tokens.css` | **Colores, tipografía, radios y movimiento** (única fuente de verdad, igual a ReserGo) |
-| `css/base.css` · `css/estructura.css` | Documento, panel lateral, barra flotante y pie |
-| `css/componentes.css` | Botones, tarjetas, KPI, avisos, etiquetas, pestañas, formularios y tablas |
-| `css/controles.css` | Selector, calendario, zona de archivo, casillas y sugerencias |
-| `css/vistas.css` | Piezas propias de pantallas: registros, flujo de versiones, Syscolegios, cuadro |
-| `css/responsive.css` | Cortes de 1100, 960, 820, 700 y 560 px, y movimiento reducido |
-| `js/nucleo.js` | Estado, utilidades, llamada a la API, avisos y navegación |
-| `js/controles.js` | Controles personalizados (selector, calendario, archivo) |
-| `js/vistas/*.js` | Una pantalla o pestaña por archivo: `periodos`, `periodo`, `cuadro`, `syscolegios`, `novedades`, `validacion`, `generar`, `comparar`, `config` |
-| `js/app.js` | Arranque |
+### Interfaz (`web/`)
+Los mismos archivos de antes (movidos de `app/web/static/` con `git mv`, sin cambiar un byte). `build.rs` los incrusta en el ejecutable; `css/tokens.css` sigue siendo la única fuente de colores y tipografía (DM Sans y Bricolage Grotesque).
 
 ## 3. Detalle
 
 ### Modelo de datos (SQLite, `datos/estadisticos.db`)
+Sin cambios (mismo esquema y mismas migraciones). Una base creada por la versión anterior se abre tal cual y viceversa.
 ```
 config(clave, valor)
 periodo(id, anio, mes, fecha_corte, estado[borrador|enviado|cerrado|importado], version, origen)
- ├─ matricula(periodo_id, curso, valor, justificacion, auto, simat, syscolegios)
- ├─ conteo_importado(periodo_id, curso, c…j)                  -- cuadros ya reportados
- ├─ novedad(id, periodo_id, tipo, fecha, codigo, curso, curso_destino, nombres, di, obs_lista, obs_detalle, alianza_colegio, nacionalidad)
- ├─ generacion(periodo_id, version, archivo, pdf, sha256, huella_datos, resultado)
- ├─ version_cerrada(periodo_id, version, fecha_cierre, archivo, pdf, sha256, snapshot)   -- versiones enviadas (inmutables)
- └─ listado(periodo_id, archivo, fecha_generacion, total, errores) ─ listado_estudiante(curso, doc, apellidos, nombres, codigo, edad, genero)
+ ├─ matricula · conteo_importado · novedad · generacion · version_cerrada
+ └─ listado ─ listado_estudiante
 auditoria(fecha, periodo_id, accion, detalle)
 ```
-Estados del período: `borrador → enviado → (ajustes → borrador V+1) | cerrado`. Solo `borrador` es editable.
+La «huella de datos» de cada generación se calcula con el mismo texto JSON que la versión anterior (`json_py.rs`), de modo que las generaciones ya guardadas siguen apareciendo como vigentes.
 
-### Flujo «generar y enviar»
-```
-validacion.validar ─(sin errores)─► generador.construir_trabajo ─► motor.ps1 (copia de la plantilla limpia)
-        ▲                                                         │
-        │ conciliacion.advertencias                               ▼
-        │                                  generador.verificar_archivo (V01 V03 V07 V12 V13 V24 V25 V26 V33)
-        │                                                         │ ok
-  servicios.versiones.enviar_version ◄─────────────── generacion (sha256 + huella de datos)
-  servicios.versiones.aprobar_y_cerrar ─► generador.exportar_pdf ─► período cerrado
-```
+### Concurrencia y recursos
+- Un hilo por petición (`tiny_http`); cada petición abre su conexión SQLite (espera de 30 s si la base está ocupada) y los bloques de varias escrituras van en una transacción.
+- Excel: un candado de proceso garantiza una sola instancia a la vez; el trabajo se escribe a un directorio temporal junto con el motor incrustado.
+- Caché de los catálogos de Hoja1 (se invalida si cambia la fecha o el tamaño de la plantilla) y de los cuadros de meses anteriores dentro de una misma consulta de solo lectura (listado de períodos y serie).
 
 ### API local (JSON)
+Las mismas rutas, cuerpos, respuestas y códigos de estado que la versión anterior (verificado con `tests/paridad.py`).
+
 | Método | Ruta | Caso de uso |
 |---|---|---|
 | GET | `/api/estado` | configuración, catálogos y períodos |
-| POST | `/api/periodos` · `/api/periodos/{id}/fecha` · `/matriculas` | crear período, fecha de corte, matriculados |
+| POST | `/api/config` · `/api/periodos` · `/api/periodos/{id}/fecha` · `/matriculas` | configuración, crear período, fecha de corte, matriculados |
 | POST / PUT / DELETE | `/api/periodos/{id}/novedades[/{nid}]` · `/pegar` | novedades |
-| GET | `/api/periodos/{id}` · `/validar` · `/syscolegios` | detalle, validación y conciliación |
+| GET | `/api/periodos/{id}` · `/validar` · `/detalle` · `/syscolegios` | detalle, validación y conciliación |
 | POST | `/api/periodos/{id}/listado` · `/sugerencias` · `/matriculas-desde-listado` | Syscolegios |
 | POST | `/api/periodos/{id}/generar` · `/enviar` · `/ajustes` · `/aprobar` | versiones |
-| POST | `/api/importar` | cuadro de un F-COL-31 ya reportado |
-| GET | `/api/comparar` · `/api/serie` | histórico |
+| POST | `/api/importar` · `/api/abrir` | cuadro ya reportado; abrir archivo o carpeta |
+| GET | `/api/comparar` · `/api/serie` · `/api/estudiante` · `/api/versiones/{id}` · `/descargar` | histórico y archivos |
 
-### Errores
-- `ErrorNegocio` (regla de uso, por ejemplo «la versión ya fue enviada») → HTTP 400 con un mensaje para la persona.
-- `ErrorListado` (archivo de Syscolegios ilegible) → HTTP 400.
-- `ErrorExcel` (Excel no respondió) → HTTP 500 con el detalle.
+### Errores (`nucleo/errores.rs`)
+- `Error::Negocio` (regla de uso, dato inválido, registro inexistente) → HTTP 400 con el mismo mensaje de antes.
+- `Error::Excel` (Excel no respondió) → HTTP 500 con el detalle.
+- `Error::Interno` (archivo, base de datos…) → HTTP 500 «Error inesperado: …».
 
-La generación escribe en un archivo temporal y solo lo mueve a `reportes/` si supera todas las verificaciones: nunca queda un archivo a medias.
+No hay `unwrap`, `expect` ni `panic!` en el código de la aplicación (lo impide la configuración de lints), y el único bloque `unsafe` es la llamada a `ShellExecuteW` para abrir archivos, aislada en `web/sistema.rs`.
 
 ## 4. Escala y confiabilidad
-- **Carga:** de 1 a 20 generaciones al mes, unos 30 a 60 s cada una por el uso de Excel. No hace falta caché ni colas. Un candado (`excel/com.py`) garantiza una sola instancia de Excel a la vez.
-- **Integridad:** las versiones enviadas son inmutables (snapshot JSON, SHA-256 y archivos en solo lectura). Hay auditoría de cada acción.
+- **Carga:** de 1 a 20 generaciones al mes; cada una tarda lo que tarda Excel. La verificación posterior lee cada archivo una sola vez.
+- **Integridad:** las versiones enviadas son inmutables (snapshot JSON, SHA-256 y archivos en solo lectura). Hay auditoría de cada acción. La generación escribe en un temporal y solo lo mueve a `reportes/` si supera todas las verificaciones.
 - **Respaldo:** copiar las carpetas `datos/` y `reportes/` (Instructivo de uso, sección 8).
-- **Monitoreo:** no aplica. Las pruebas `tests/` validan el flujo completo con Excel real.
 
 ## 5. Compromisos y qué revisar
 | Decisión | A favor | En contra | Revisar si… |
 |---|---|---|---|
-| Servidor `http.server` y JS sin compilador | Cero dependencias; fácil de empaquetar | Sin componentes reutilizables declarativos | la interfaz crece mucho (pasar a un framework ligero) |
-| Excel COM vía PowerShell | Fidelidad total al formato | Requiere Excel en el equipo; 30-60 s por generación | se necesita generar sin Excel (escritura directa del XML) |
-| SQLite en un archivo | Respaldo trivial | Una sola usuaria a la vez | varias personas deben trabajar a la vez (servidor compartido) |
-| Scripts JS globales por archivo | Separación clara sin compilador | Comparten estado global `E` | aparecen conflictos de nombres (pasar a módulos ES) |
-| Dominio con consultas SQL directas | Simple | El dominio depende de `nucleo.db` | se quiera probar el dominio sin base (extraer repositorios) |
-
-## 6. Verificación de la reorganización (15-12-2026)
-- **Comportamiento:** `tests/prueba_integral.py` pasó 11 de 11 con la nueva estructura (año completo con Excel real, versiones, Syscolegios y hojas de soporte), y `tests/test_dominio.py` pasó 7 de 7. Esta última encontró y permitió corregir la lectura de listados `.csv` cuyo título no lleva separadores.
-- **Referencias:** un análisis estático no encontró nombres sin definir ni accesos `alias.función` a funciones inexistentes en ningún módulo.
-- **Aspecto idéntico:** la «huella» de estilos calculados de todos los elementos (color, fondo, tipografía, tamaños, espaciados, radios, sombras, rejillas) es la misma antes y después en 8 pantallas, a 1366 px y a 595 px. El CSS y el JS divididos son idénticos, byte a byte, al original concatenado.
-- **Revisión de diseño en todas las pantallas:** un detector de elementos encimados, elementos que se salen de su contenedor y desbordes horizontales recorrió 10 pantallas y los 8 formularios de novedades en 5 anchos (1366, 1024, 820, 595 y 375 px). Encontró y se corrigieron:
-  1. en el Cuadro, el botón «Copiar TOTAL…» encimado sobre la casilla de conciliación (nueva barra `.herramientas` que baja de renglón);
-  2. en Histórico, la tabla de evolución desbordaba la página en celular;
-  3. en Validación, las columnas eran estrechas y las palabras se partían por la mitad (la regla de corte de palabras quedó solo para nombres de archivo);
-  4. en Comparación, encabezados demasiado largos (ahora en dos filas);
-  5. en Períodos, el nombre del archivo partido (ahora «Excel V0», con el nombre completo al pasar el puntero).
-
-  Resultado final: 0 problemas en los 5 anchos.
+| Rust con dependencias mínimas (`rusqlite`, `tiny_http`, `zip`, `quick-xml`, `serde_json`) | Un .exe de pocos MB, arranque inmediato, poca memoria | Compilar requiere Rust y un compilador de C (SQLite) | — |
+| Excel COM vía PowerShell (sin cambios) | Fidelidad total al formato | Requiere Excel; 30-60 s por generación | se necesita generar sin Excel (escritura directa del XML) |
+| Lector .xlsx propio en lugar de una biblioteca | Replica exactamente lo que comparaba openpyxl (estilos, combinadas, listas, encabezado/pie) | Más código propio que mantener | aparece un formato de archivo que no lee |
+| Servidor síncrono con un hilo por petición | Simple; sin runtime asíncrono | No escala a miles de conexiones | varias personas deben trabajar a la vez |
+| Interfaz sin compilador, incrustada | Aspecto idéntico garantizado | Cambiar el CSS/JS exige recompilar | la interfaz crece mucho |

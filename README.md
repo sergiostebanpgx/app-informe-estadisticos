@@ -2,43 +2,59 @@
 
 Herramienta local para Windows. Registra las novedades mensuales de matrícula, concilia con el listado de Syscolegios, valida las reglas del formato oficial y genera el Excel F-COL-31 V3 (con hojas de soporte) y su PDF, **sin alterar el diseño original**. Conserva un histórico por períodos y versiones.
 
+Desde la versión 2 la herramienta está escrita en **Rust**: un solo ejecutable de pocos MB, sin Python ni bibliotecas que instalar. La interfaz, la base de datos y el comportamiento son los mismos (ver [docs/MIGRACION_RUST.md](docs/MIGRACION_RUST.md)). La versión anterior en Python queda en la etiqueta de git `respaldo-python-v1`.
+
 - Usuarios: [docs/INSTRUCTIVO_DE_USO.md](docs/INSTRUCTIVO_DE_USO.md)
 - Arquitectura del sistema (capas, datos, API y compromisos): [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
+- Migración a Rust (informe, pruebas y rendimiento): [docs/MIGRACION_RUST.md](docs/MIGRACION_RUST.md)
 - Diagnóstico, matriz de campos y propuesta: [docs/FASES_1-4_Diagnostico_y_Propuesta.md](docs/FASES_1-4_Diagnostico_y_Propuesta.md)
 - Decisión de arquitectura del listado de Syscolegios: [docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md](docs/ADR-001-listado-syscolegios-y-hojas-de-soporte.md)
 - Pruebas y evidencias: [docs/evidencias/REPORTE_PRUEBAS.md](docs/evidencias/REPORTE_PRUEBAS.md)
 
 ## Ejecutar
 ```
-Iniciar_Estadistico.bat          (o: python -m app)
+Iniciar_Estadistico.bat          (o: EstadisticoF-COL-31.exe [--puerto 8765] [--sin-navegador])
 ```
-Requisitos: Windows, Microsoft Excel, Python 3.11+ con `openpyxl`. Para el ejecutable sin Python: `scripts\empaquetar.bat` (PyInstaller) deja `EstadisticoF-COL-31.exe` en esta carpeta, junto al formato oficial.
+Requisitos en el equipo del colegio: Windows y Microsoft Excel. Nada más.
+
+## Compilar
+```
+scripts\compilar.bat             (cargo build --release y copia el .exe a esta carpeta)
+```
+Requiere Rust y un compilador de C para SQLite (instrucciones en [docs/MIGRACION_RUST.md](docs/MIGRACION_RUST.md), sección 9).
 
 ## Estructura
 ```
 informe-estadisticos/
-├─ app/                          código de la herramienta (capas; ver docs/ARQUITECTURA.md)
-│  ├─ nucleo/                    rutas de carpetas, base de datos SQLite, errores comunes
+├─ src/                          código en Rust (capas; ver docs/ARQUITECTURA.md)
+│  ├─ nucleo/                    rutas de carpetas, base de datos SQLite, errores, utilidades de texto y JSON
 │  ├─ dominio/                   formato F-COL-31 y sus reglas: cálculo, validación, conciliación con Syscolegios
-│  ├─ excel/                     Excel: motor COM (motor.ps1), plantilla, generador, hojas de soporte, fidelidad, lectura del listado
+│  ├─ xlsx/                      lector de .xlsx propio (valores, fórmulas, estilos, combinadas, listas…)
+│  ├─ excel/                     puente con el motor COM, plantilla, generador, hojas de soporte, fidelidad, listado
 │  ├─ servicios/                 casos de uso: períodos, novedades, versiones, importación, Syscolegios, consultas
-│  └─ web/                       servidor local (servidor.py) e interfaz (static/: css/, js/, img/)
-├─ tests/                        test_dominio.py (rápidas, sin Excel) · prueba_integral.py (año completo con Excel)
-├─ scripts/                      empaquetar.bat y lanzador.py (ejecutable de Windows)
-├─ docs/                         instructivo, arquitectura, diagnóstico, ADR y evidencias
+│  ├─ web/                       servidor local, rutas de la API e interfaz incrustada
+│  └─ main.rs                    arranque
+├─ web/                          interfaz sin cambios (css/, js/, img/, index.html), incrustada en el .exe
+├─ excel/motor.ps1               motor de escritura con Microsoft Excel (COM), incrustado en el .exe
+├─ tests/                        dominio.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
+├─ scripts/compilar.bat          compila y copia el ejecutable
+├─ docs/                         instructivo, arquitectura, migración, diagnóstico, ADR y evidencias
 ├─ plantilla/  datos/  reportes/ archivos de trabajo: plantilla limpia y logos, base de datos, Excel y PDF generados
 ├─ F-COL-31_…_V3_REVISADO.xlsx   formato oficial (nunca se modifica)
-└─ Iniciar_Estadistico.bat · EstadisticoF-COL-31.exe
+└─ Iniciar_Estadistico.bat · EstadisticoF-COL-31.exe · Cargo.toml · build.rs
 ```
 
-Regla de dependencias: `web → servicios → (dominio, excel) → nucleo`. El dominio no conoce Excel ni HTTP.
+Regla de dependencias: `web → servicios → (dominio, excel) → (xlsx, nucleo)`. El dominio no conoce Excel ni HTTP.
 
-La interfaz usa el sistema visual de ReserGo. `css/tokens.css` es la única fuente de los colores y la tipografía (DM Sans y Bricolage Grotesque). Los scripts de `js/` se cargan en orden: núcleo, controles, una vista por archivo y arranque.
+La interfaz usa el sistema visual de ReserGo. `web/css/tokens.css` es la única fuente de los colores y la tipografía (DM Sans y Bricolage Grotesque).
 
-¿Por qué Excel (COM) y no openpyxl para escribir? Al guardar, openpyxl elimina las listas desplegables (extensión x14) y el encabezado/pie de impresión del formato. La prueba P09 lo demuestra.
+¿Por qué Excel (COM) y no una biblioteca para escribir? Las bibliotecas que reescriben el .xlsx eliminan las listas desplegables (extensión x14) y el encabezado/pie de impresión del formato. La prueba P09 demuestra que el verificador detecta esa pérdida.
 
 ## Pruebas
 ```
-python -m unittest tests.test_dominio      # segundos, sin Excel
-python tests/prueba_integral.py             # ~10 min: año completo con Excel real; reporte en docs/evidencias/
+cargo test                                                  # segundos, sin Excel (unitarias y dominio)
+cargo test --release --test integral -- --ignored           # ~10 min: año completo con Excel real; reporte en docs/evidencias/
+python tests/paridad.py --python-ref <respaldo> --rust-exe target/release/EstadisticoF-COL-31.exe [--con-excel]
+python tests/rendimiento.py --python-ref <respaldo> --rust-exe target/release/EstadisticoF-COL-31.exe
 ```
+`<respaldo>` es una copia de la versión Python: `git worktree add <carpeta> respaldo-python-v1`.

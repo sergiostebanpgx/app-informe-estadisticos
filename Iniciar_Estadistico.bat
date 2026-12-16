@@ -6,5 +6,5 @@ if exist "EstadisticoF-COL-31.exe" (
     start "" "EstadisticoF-COL-31.exe"
     exit /b
 )
-python -m app
-if errorlevel 1 pause
+echo No se encontro EstadisticoF-COL-31.exe. Compilelo con scripts\compilar.bat
+pause

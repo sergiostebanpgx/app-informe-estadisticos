@@ -25,3 +25,16 @@ Versiones: 1.1.0, 1.1.1, 1.1.2. Instaladores reales (Inno Setup), manifiestos fi
 | P | Reparar (mismo instalador sobre una instalación dañada) | ✅ | se borró el .exe y el instalador lo repuso (código 0) |
 
 Bitácoras: `canal.log` (peticiones al canal), `actualizador.log` e `instalacion.log` de cada paso quedan en la carpeta de trabajo.
+
+## Prueba real con GitHub Releases (17-12-2026)
+
+Después de publicar la Release [v1.1.0](https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/tag/v1.1.0) (GitHub Actions: pruebas, compilación MSVC, prueba del instalador en Windows y manifiesto firmado):
+
+| Paso | Resultado | Detalle |
+|---|---|---|
+| Firma de la Release | ✅ | `actualizacion.json.sig` válida con la clave pública incluida en el programa; `SHA256SUMS.txt` coincide con el instalador y el manifiesto. |
+| 1.0.2 → 1.1.0 (transición) | ✅ | Se instaló el instalador real de la Release v1.0.2. Al abrirlo, preguntó «Hay una versión nueva: 1.1.0»; con «Actualizar ahora» descargó la 1.1.0 de GitHub, se reemplazó y se volvió a abrir como 1.1.0 (con el apartado «Acerca de»). |
+| Windows tras la transición | ✅ | Aplicaciones pasó de 1.0.2 a **1.1.0** (lo corrige la 1.1.0 al abrir) y el `.exe` muestra 1.1.0 en Propiedades. La 1.0.2 no tenía versión en sus Propiedades. |
+| 1.1.0 contra GitHub | ✅ | «Buscar actualizaciones» descargó el manifiesto por HTTPS, verificó la firma y respondió «Está al día». |
+| Desinstalar tras la transición | ⚠️ | Quitó el programa, los accesos y la entrada de Aplicaciones, y conservó los datos. **No** borró la caché `%LOCALAPPDATA%\InformeEstadistico`, porque el desinstalador sigue siendo el de la 1.0.2 (el mecanismo antiguo solo reemplaza el `.exe`). Se corrige solo con la siguiente actualización por instalador (1.1.1 en adelante) o al reinstalar. |
+

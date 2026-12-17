@@ -51,7 +51,7 @@ equipo instalado, en segundo plano (4 s después de abrir y cada 6 h):
 | Dos actualizaciones a la vez | Un candado y el `SetupMutex` del instalador lo impiden. Ninguna espera es indefinida: cierre 60 s, instalador 10 min, arranque 90 s. |
 | Versión preliminar (`v1.2.0-beta.1`) | Se publica como *prerelease* y no llega a los equipos. |
 
-Las versiones 1.0.x se actualizan con su mecanismo propio: reemplazan su `.exe` por el de la Release, que sigue publicándose. Desde la 1.1.0 todo pasa por el instalador verificado. Al abrir, la 1.1.0 corrige la versión que muestra Windows.
+Las versiones 1.0.x se actualizan con su mecanismo propio: reemplazan su `.exe` por el de la Release, que sigue publicándose. Desde la 1.1.0 todo pasa por el instalador verificado. Al abrir, la 1.1.0 corrige la versión que muestra Windows. El desinstalador de esos equipos sigue siendo el de la 1.0.x hasta la siguiente actualización por instalador (1.1.1 en adelante): mientras tanto, desinstalar no borra la caché de `%LOCALAPPDATA%\InformeEstadistico` (los datos se conservan siempre).
 
 La consulta no envía datos del colegio: solo pide archivos públicos de la página de versiones.
 

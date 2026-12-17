@@ -162,7 +162,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $extra = if ($env:PRELIMINAR -eq 'true') { @('--prerelease') } else { @('--latest') }
+          # @(…) fuera del if: así es una lista y @extra pasa «--latest» entero (no letra por letra)
+          $extra = @(if ($env:PRELIMINAR -eq 'true') { '--prerelease' } else { '--latest' })
           gh release create "v$env:VERSION" `
             dist\InformeEstadistico-instalador.exe `
             dist\actualizacion.json `

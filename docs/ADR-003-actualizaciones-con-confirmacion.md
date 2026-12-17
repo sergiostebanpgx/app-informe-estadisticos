@@ -1,6 +1,6 @@
 # ADR-003: Actualizaciones con confirmación de la usuaria
 
-**Estado:** Aceptado e implementado (Informe Estadístico 1.0.1)
+**Estado:** Aceptado e implementado (Informe Estadístico 1.0.1). Reemplazado en parte por [ADR-005](ADR-005-instalacion-y-actualizaciones-firmadas.md) (1.1.0): la descarga ocurre en segundo plano y la instalación sigue requiriendo la confirmación de la usuaria.
 **Fecha:** 16-12-2026
 **Decide:** Secretaría Académica y quien mantiene la herramienta
 

@@ -12,14 +12,18 @@ La herramienta está escrita en **Rust** y desde la versión 1.0.0 se llama **In
 - Importar un mes enviado y en revisión: [docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md](docs/ADR-002-enero-2026-enviado-fuera-de-la-app.md)
 - Actualizaciones con confirmación: [docs/ADR-003-actualizaciones-con-confirmacion.md](docs/ADR-003-actualizaciones-con-confirmacion.md)
 - Aprobar y congelar cada mes antes del siguiente: [docs/ADR-004-aprobar-y-congelar-antes-del-mes-siguiente.md](docs/ADR-004-aprobar-y-congelar-antes-del-mes-siguiente.md)
+- Instalación nativa y actualizaciones firmadas: [docs/ADR-005-instalacion-y-actualizaciones-firmadas.md](docs/ADR-005-instalacion-y-actualizaciones-firmadas.md)
+- Publicar una versión: [docs/PUBLICAR_VERSIONES.md](docs/PUBLICAR_VERSIONES.md) · Registro de cambios: [CHANGELOG.md](CHANGELOG.md)
 - Pruebas y evidencias: [docs/evidencias/REPORTE_PRUEBAS.md](docs/evidencias/REPORTE_PRUEBAS.md)
 
 ## Instalar y actualizar
 Descargar `InformeEstadistico-instalador.exe` de la [última versión](https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest). Se instala por usuario, sin administrador, en `%LOCALAPPDATA%\Programs\InformeEstadistico`, con accesos «Informe Estadístico» en el menú Inicio y el escritorio. Abre en su propia ventana (WebView2, incluido en Windows 10 y 11). Los datos quedan en `Documentos\Informe Estadistico`.
 
-**Cada push a `main` publica una versión** (GitHub Actions: formato, lints, pruebas, ejecutable, instalador y Release `v1.0.N`: el parche sigue al último publicado y el mayor y menor salen de `Cargo.toml`; los cambios solo de documentación no publican). Al abrirse, el programa instalado consulta la última Release, descarga el ejecutable, verifica su SHA-256, se reemplaza y se reabre. Detalle en [docs/INSTALACION_Y_ACTUALIZACIONES.md](docs/INSTALACION_Y_ACTUALIZACIONES.md).
+**Se instala una vez y se actualiza desde la propia aplicación.** En segundo plano busca la última Release estable, comprueba la firma Ed25519 de su manifiesto, descarga el instalador (reanudable, con SHA-256 verificado) y lo instala cuando la usuaria pulsa «Actualizar y reiniciar» (Acerca de ▸ Actualizaciones). Si la versión nueva no arranca, restaura la anterior. Detalle en [docs/INSTALACION_Y_ACTUALIZACIONES.md](docs/INSTALACION_Y_ACTUALIZACIONES.md). Desinstalar: Configuración de Windows ▸ Aplicaciones (los datos se conservan).
 
-El `.exe` suelto de cada versión también funciona sin instalar (guarda los datos en Documentos, pero no se actualiza solo). Copia portátil con los datos en su propia carpeta: `Iniciar_Estadistico.bat` o `InformeEstadistico.exe [--puerto 8765] [--sin-navegador] [--sin-actualizar]` (`--sin-navegador` levanta solo el servidor, sin ventana). Requisitos en el equipo del colegio: Windows y Microsoft Excel.
+**Publicar una versión:** `.\scripts\publicar.ps1 -Version X.Y.Z` crea la etiqueta `vX.Y.Z`, y GitHub Actions prueba, compila, prueba el instalador, firma y publica la Release con las notas del [CHANGELOG](CHANGELOG.md). Un push a `main` solo revisa (`ci.yml`); no publica. Ver [docs/PUBLICAR_VERSIONES.md](docs/PUBLICAR_VERSIONES.md).
+
+El `.exe` suelto de cada versión también funciona sin instalar (guarda los datos en Documentos, pero no se actualiza solo: para eso, use el instalador). Copia portátil con los datos en su propia carpeta: `Iniciar_Estadistico.bat` o `InformeEstadistico.exe [--puerto 8765] [--sin-navegador] [--sin-actualizar]` (`--sin-navegador` levanta solo el servidor, sin ventana). Requisitos en el equipo del colegio: Windows y Microsoft Excel.
 
 ## Compilar
 ```
@@ -37,21 +41,22 @@ informe-estadisticos/
 │  ├─ excel/                     puente con el motor COM, plantilla, generador, hojas de soporte, fidelidad, listado, detalle
 │  ├─ servicios/                 casos de uso: períodos, novedades, versiones, importación, Syscolegios, consultas
 │  ├─ web/                       servidor local, rutas de la API e interfaz incrustada
-│  ├─ actualizacion.rs           actualización automática desde las Releases de GitHub
-│  ├─ main.rs · ventana.rs       arranque y ventana propia (WebView2)
-│  └─ main.rs                    arranque
+│  ├─ actualizacion/             actualizaciones firmadas desde GitHub Releases (manifiesto, descarga, actualizador)
+│  └─ main.rs · ventana.rs       arranque y ventana propia (WebView2)
 ├─ web/                          interfaz sin cambios (css/, js/, img/, index.html), incrustada en el .exe
 ├─ excel/motor.ps1               motor de escritura con Microsoft Excel (COM), incrustado en el .exe
-├─ tests/                        dominio.rs · importacion.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
+├─ tests/                        dominio.rs · importacion.rs · actualizacion.rs · integral.rs (año completo con Excel) · paridad.py · rendimiento.py
+│  └─ e2e/                       prueba de instalación y actualización con instalaciones reales
+├─ examples/firmar_version.rs    firma el manifiesto de cada publicación (lo usa GitHub Actions)
 ├─ instalador/                   instalador de Inno Setup y marca de instalación
-├─ .github/workflows/publicar.yml compila, prueba y publica una versión en cada push a main
-├─ scripts/compilar.bat          compila y copia el ejecutable
+├─ .github/workflows/            ci.yml (revisión en cada push) · publicar.yml (Release al etiquetar vX.Y.Z)
+├─ scripts/                      compilar.bat (compila y copia el .exe) · publicar.ps1 (publica una versión)
 ├─ docs/                         instructivo, arquitectura, migración, diagnóstico, ADR y evidencias
 ├─ plantilla/                    plantilla limpia y logos (sin datos)
 ├─ datos/  reportes/             datos reales: solo en el equipo, fuera del repositorio (.gitignore)
 ├─ F-COL-31_…_V3_REVISADO.xlsx   formato oficial (nunca se modifica)
 ├─ recursos/                    icono del programa
-└─ Iniciar_Estadistico.bat · Cargo.toml · build.rs   (InformeEstadistico.exe se compila o se descarga)
+└─ Iniciar_Estadistico.bat · Cargo.toml · build.rs · CHANGELOG.md   (InformeEstadistico.exe se compila o se descarga)
 ```
 
 Regla de dependencias: `web → servicios → (dominio, excel) → (xlsx, nucleo)`. El dominio no conoce Excel ni HTTP.

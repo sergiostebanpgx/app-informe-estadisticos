@@ -98,7 +98,7 @@ fn estado(ctx: &Ctx<'_>) -> Resultado<Value> {
         "plantilla": plantilla_ok,
         "periodos": S::periodos::listar_periodos(ctx)?,
         "version": crate::actualizacion::version_actual(),
-        "version_disponible": crate::actualizacion::version_pendiente(),
+        "version_disponible": crate::actualizacion::lista().map(|d| d.version),
     }))
 }
 
@@ -110,6 +110,22 @@ fn id(s: &str) -> Resultado<i64> {
 pub fn despachar(rutas: &Rutas, metodo: &str, ruta: &str, q: &Consulta, b: &Value) -> Option<Resultado<Value>> {
     let partes: Vec<&str> = ruta.trim_start_matches('/').split('/').collect();
     let numero = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+    // Actualizaciones: no usan la base de datos
+    let a_json = |v: crate::actualizacion::Vista| serde_json::to_value(v).map_err(Error::from);
+    match (metodo, partes.as_slice()) {
+        ("GET", ["api", "actualizaciones"]) => return Some(a_json(crate::actualizacion::vista())),
+        ("POST", ["api", "actualizaciones", "buscar"]) => {
+            return Some(a_json(crate::actualizacion::buscar_en_segundo_plano()));
+        }
+        ("POST", ["api", "actualizaciones", "instalar"]) => {
+            return Some(crate::actualizacion::instalar_y_reiniciar().and_then(a_json));
+        }
+        ("POST", ["api", "actualizaciones", "resultado"]) => {
+            crate::actualizacion::olvidar_resultado();
+            return Some(Ok(json!({"ok": true})));
+        }
+        _ => {}
+    }
     // Coincidencia de la ruta (como las expresiones regulares de la versión anterior)
     let r: &str = match (metodo, partes.as_slice()) {
         ("GET", ["api", "estado"]) => "estado",

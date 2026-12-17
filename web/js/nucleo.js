@@ -77,11 +77,28 @@ async function cargarEstado() {
   } else g.className = "aviso oculto";
   $("#nombre-colegio").textContent = `Colegio ${titulo(E.estado.config.colegio_nombre)} IED`;
   if (E.estado.version) $("#version-app").textContent = "v" + E.estado.version;
+  avisoLateral(E.estado.version_disponible);
+}
+/** Aviso de la barra lateral cuando hay una versión nueva lista para instalar (lleva a Acerca de). */
+function avisoLateral(version) {
   const nueva = $("#version-nueva");
-  if (nueva) {
-    nueva.textContent = E.estado.version_disponible ? `Hay una versión nueva (${E.estado.version_disponible}): cierre y vuelva a abrir el programa para instalarla.` : "";
-    nueva.classList.toggle("oculto", !E.estado.version_disponible);
-  }
+  if (!nueva) return;
+  nueva.textContent = version ? `Versión ${version} lista para instalar ›` : "";
+  nueva.classList.toggle("oculto", !version);
+}
+/** Avisa una vez cuando termina de descargarse una versión nueva (la comprobación corre en segundo plano). */
+async function vigilarActualizaciones() {
+  let espera = 300000;
+  try {
+    const a = await api("GET", "/api/actualizaciones");
+    if (a.fase === "lista" && a.disponible && vigilarActualizaciones.avisada !== a.disponible.version) {
+      vigilarActualizaciones.avisada = a.disponible.version;
+      avisoLateral(a.disponible.version);
+      toast(`Hay una versión nueva (${a.disponible.version}) lista para instalar: Acerca de ▸ Actualizaciones.`);
+    }
+    if (a.habilitado && ["inactivo", "buscando", "descargando"].includes(a.fase)) espera = 10000;
+  } catch (e) { /* sin servidor: se intenta más tarde */ }
+  setTimeout(vigilarActualizaciones, espera);
 }
 const titulo = (s) => String(s || "").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
@@ -105,5 +122,6 @@ async function ir(vista, pid) {
   if (vista === "periodo") return vistaPeriodo();
   if (vista === "comparar") return vistaComparar();
   if (vista === "config") return vistaConfig();
+  if (vista === "acerca") return vistaAcerca();
 }
 

@@ -21,9 +21,8 @@ function vistaConfig() {
     <div class="campo"><label>Máximo</label><input id="cf-maximo" type="number" value="${esc(c.maximo)}"></div></div>
     <p class="nota">Se advierte si el TOTAL queda por debajo de la oferta o del colchón (excepto noviembre y diciembre) o si supera el máximo.</p></div>
   <button class="btn" id="cf-guardar">Guardar configuración</button>
-  <div class="panel" style="margin-top:22px"><h2>Acerca de</h2>
-    <p class="sub">Informe Estadístico ${E.estado.version ? "v" + esc(E.estado.version) : ""} · Estadístico de matrículas F-COL-31.</p>
-    <p class="nota">Desarrollado por <b>Sergio Steban Parra Guarnizo</b> · <a href="https://sergiostebanpgx.nemeziz.dev" target="_blank" rel="noopener">Portafolio</a> · <a href="https://nemeziz.dev" target="_blank" rel="noopener">nemeziz.dev</a> · <a href="https://github.com/sergiostebanpgx/app-informe-estadisticos/releases" target="_blank" rel="noopener">Historial de versiones</a></p></div>`;
+  <p class="nota" style="margin-top:22px">La versión, el autor y las actualizaciones del programa están en <a href="#" id="cf-acerca">Acerca de</a>.</p>`;
+  $("#cf-acerca").onclick = (ev) => { ev.preventDefault(); ir("acerca"); };
   $("#cf-guardar").onclick = async () => {
     const datos = {};
     for (const k of ["colegio_nombre", "colegio_corto", "rector_nombre", "rector_cargo", "secretaria_nombre", "secretaria_cargo", "oferta", "colchon", "maximo"]) datos[k] = $("#cf-" + k).value;
@@ -32,4 +31,3 @@ function vistaConfig() {
     ir("config");
   };
 }
-

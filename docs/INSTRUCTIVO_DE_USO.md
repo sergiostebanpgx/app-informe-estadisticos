@@ -15,9 +15,14 @@ Esta herramienta diligencia cada mes el formato oficial **F-COL-31 V3** sin camb
 - **Instalación (una sola vez):** descargue `InformeEstadistico-instalador.exe` de la última versión en <https://github.com/sergiostebanpgx/app-informe-estadisticos/releases/latest> y ábralo. No pide permisos de administrador. Si Windows muestra «Windows protegió su PC», pulse **Más información → Ejecutar de todas formas** (el programa no tiene firma digital comercial).
   Si ya usaba la herramienta en una carpeta, el instalador le pide el archivo `datos\estadisticos.db` de esa carpeta para copiar sus datos y reportes. La carpeta anterior no se modifica.
 - Para abrir la herramienta use el acceso **Informe Estadístico** del menú Inicio o del escritorio. Se abre en su propia ventana, como cualquier programa.
-- **Versiones nuevas:** al abrir, la herramienta revisa si hay una versión nueva. Si la hay, muestra **«Hay una versión nueva»** con lo que cambia y dos botones: **Actualizar ahora** (se descarga, se instala y se vuelve a abrir en unos segundos; sus datos no cambian) o **Ahora no** (abre la versión que tiene; en la barra lateral queda el aviso y la próxima vez que abra se lo vuelve a preguntar). Sin internet abre normalmente.
+- **Versiones nuevas:** el programa revisa solo, en segundo plano, si hay una versión nueva: unos segundos después de abrirlo y cada 6 horas. Si la hay, la descarga sin interrumpirla. Cuando está lista aparecen un aviso y, en la barra lateral, **«Versión X lista para instalar»**. La instalación ocurre solo cuando usted la pide:
+  - en **Acerca de ▸ Actualizaciones**, con **Actualizar y reiniciar**: el programa se cierra, se instala la versión nueva y se vuelve a abrir solo en unos segundos;
+  - o la próxima vez que abra el programa, en la pregunta **«Hay una versión nueva»**: **Actualizar ahora** o **Ahora no**.
+
+  En **Acerca de ▸ Actualizaciones** también puede ver la versión instalada, la más reciente, la fecha de la última comprobación y el progreso de la descarga, y buscar versiones con **Buscar actualizaciones**. Sus datos no cambian al actualizar. Sin internet el programa funciona igual y lo intenta más tarde. Si una versión nueva no llegara a abrir, el programa vuelve solo a la anterior y se lo informa.
 - Para salir, cierre la ventana. Si genera un Excel, espere a que termine antes de cerrarla.
-- Sus datos no salen del equipo: la revisión de actualizaciones solo consulta la página pública de versiones.
+- Sus datos no salen del equipo: la revisión de actualizaciones solo consulta la página pública de versiones. Lo que se descarga se comprueba (firma digital y suma SHA-256) antes de instalarse.
+- **Desinstalar:** Configuración de Windows ▸ Aplicaciones ▸ Aplicaciones instaladas ▸ Informe Estadístico ▸ Desinstalar (o Panel de control ▸ Programas). Se quitan el programa y sus accesos; **sus datos en `Documentos\Informe Estadistico` se conservan**. Si vuelve a instalarlo, los encuentra como los dejó.
 
 Carpetas importantes (en **Documentos\Informe Estadistico**; hay un acceso «Carpeta de datos de Informe Estadístico» en el menú Inicio. En una copia sin instalar, dentro de la carpeta de la herramienta):
 

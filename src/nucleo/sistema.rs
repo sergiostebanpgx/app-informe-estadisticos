@@ -100,3 +100,88 @@ pub fn aviso(titulo: &str, texto: &str) {
 pub fn aviso(titulo: &str, texto: &str) {
     eprintln!("{titulo}: {texto}");
 }
+
+/// Espera a que termine el proceso `pid` (como máximo `limite`). Verdadero si terminó o ya no existe.
+#[cfg(windows)]
+#[expect(unsafe_code, reason = "OpenProcess y WaitForSingleObject de la API de Windows, aisladas aquí")]
+pub fn esperar_proceso(pid: u32, limite: std::time::Duration) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+    // SAFETY: solo pide permiso de espera sobre un identificador de proceso; devuelve nulo si no existe.
+    let h = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    if h.is_null() {
+        return true;
+    }
+    let ms = u32::try_from(limite.as_millis()).unwrap_or(u32::MAX - 1);
+    // SAFETY: `h` es un identificador válido abierto arriba y se cierra una sola vez.
+    let r = unsafe { WaitForSingleObject(h, ms) };
+    // SAFETY: ver arriba.
+    unsafe { CloseHandle(h) };
+    r == WAIT_OBJECT_0
+}
+
+#[cfg(not(windows))]
+pub fn esperar_proceso(pid: u32, limite: std::time::Duration) -> bool {
+    let inicio = std::time::Instant::now();
+    while std::path::Path::new(&format!("/proc/{pid}")).exists() {
+        if inicio.elapsed() > limite {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    true
+}
+
+/// Texto de un valor del registro de Windows del usuario (HKEY_CURRENT_USER). None si no existe.
+#[cfg(windows)]
+#[expect(unsafe_code, reason = "RegGetValueW de la API de Windows, aislada aquí")]
+pub fn leer_registro_usuario(subclave: &str, valor: &str) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+    let ancho = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (k, v) = (ancho(subclave), ancho(valor));
+    let mut buf = vec![0u16; 1024];
+    let mut bytes = u32::try_from(buf.len() * 2).unwrap_or(0);
+    // SAFETY: cadenas terminadas en 0 y un búfer de `bytes` bytes que vive durante la llamada; la API
+    // escribe como máximo ese tamaño y devuelve en `bytes` lo escrito (con el 0 final).
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            k.as_ptr(),
+            v.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if r != 0 {
+        return None;
+    }
+    let largo = (bytes as usize / 2).min(buf.len());
+    let texto = buf.get(..largo)?;
+    let fin = texto.iter().position(|&c| c == 0).unwrap_or(texto.len());
+    Some(String::from_utf16_lossy(&texto[..fin]))
+}
+
+#[cfg(not(windows))]
+pub fn leer_registro_usuario(_subclave: &str, _valor: &str) -> Option<String> {
+    None
+}
+
+/// Escribe un texto en un valor del registro del usuario. Solo debe usarse sobre una clave que ya existe.
+#[cfg(windows)]
+#[expect(unsafe_code, reason = "RegSetKeyValueW de la API de Windows, aislada aquí")]
+pub fn escribir_registro_usuario(subclave: &str, valor: &str, dato: &str) -> bool {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
+    let ancho = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (k, v, d) = (ancho(subclave), ancho(valor), ancho(dato));
+    let bytes = u32::try_from(d.len() * 2).unwrap_or(0);
+    // SAFETY: cadenas terminadas en 0 que viven durante la llamada; `bytes` es el tamaño de `d` con su 0.
+    let r = unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, k.as_ptr(), v.as_ptr(), REG_SZ, d.as_ptr().cast(), bytes) };
+    r == 0
+}
+
+#[cfg(not(windows))]
+pub fn escribir_registro_usuario(_subclave: &str, _valor: &str, _dato: &str) -> bool {
+    false
+}

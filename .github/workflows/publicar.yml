@@ -1,16 +1,13 @@
-# Publica una versión nueva de Informe Estadístico en cada push a main: revisa el código, corre las pruebas, compila el
-# ejecutable y el instalador y crea una Release en GitHub. Los equipos con el programa instalado la
-# descargan solos la próxima vez que lo abren (src/actualizacion.rs).
-# Los cambios que solo tocan documentación no generan versión.
+# Publica una versión de Informe Estadístico al subir una etiqueta vX.Y.Z (ver docs/PUBLICAR_VERSIONES.md):
+#   revisa y prueba el código · compila el ejecutable y el instalador · prueba el instalador (instala, revisa
+#   Windows y desinstala) · firma el manifiesto de actualización · crea la Release con el CHANGELOG.
+# Los equipos con el programa instalado la descargan en segundo plano y la instalan cuando la usuaria quiere
+# (src/actualizacion). Una etiqueta con guion (v1.2.0-beta.1) se publica como versión preliminar y no les llega.
 name: Publicar versión
 
 on:
   push:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
-  workflow_dispatch:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
   contents: write
@@ -19,13 +16,32 @@ concurrency:
   group: publicar
   cancel-in-progress: false
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   publicar:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # historial y etiquetas: las notas listan los cambios desde la versión anterior
+          fetch-depth: 0
+
+      - name: Versión de la etiqueta
+        shell: pwsh
+        run: |
+          $etiqueta = "${{ github.ref_name }}"
+          if ($etiqueta -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') { throw "La etiqueta $etiqueta no es vMAYOR.MENOR.PARCHE" }
+          $version = $Matches[1]
+          $cargo = Get-Content Cargo.toml -Raw
+          if ($cargo -notmatch '(?m)^version = "([^"]+)"') { throw "No se encontró la versión en Cargo.toml" }
+          if ($Matches[1] -ne $version) { throw "La etiqueta ($version) no coincide con Cargo.toml ($($Matches[1])). Use scripts\publicar.ps1." }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## \[$([regex]::Escape($version))\]" -Quiet)) {
+            throw "CHANGELOG.md no tiene la sección ## [$version]"
+          }
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "PRELIMINAR=$(if ($version.Contains('-')) { 'true' } else { 'false' })" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "Versión a publicar: $version"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -33,39 +49,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Formato y lints
+      - name: Formato, lints y pruebas
         run: |
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
-
-      - name: Pruebas (sin Excel)
-        run: cargo test
-
-      - name: Calcular la versión
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Mayor y menor salen de Cargo.toml; el parche es el siguiente al último publicado (1.0.0, 1.0.1, …)
-          $cargo = Get-Content Cargo.toml -Raw
-          if ($cargo -notmatch '(?m)^version = "(\d+)\.(\d+)\.\d+"') { throw "No se encontró la versión en Cargo.toml" }
-          $mayor = $Matches[1]; $menor = $Matches[2]
-          $parches = @(gh release list --limit 200 --json tagName --jq '.[].tagName' |
-            ForEach-Object { if ($_ -match "^v$mayor\.$menor\.(\d+)$") { [int]$Matches[1] } })
-          $parche = if ($parches.Count -gt 0) { ($parches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
-          $version = "$mayor.$menor.$parche"
-          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          "Versión a publicar: $version"
+          cargo test
 
       - name: Compilar el ejecutable
         shell: pwsh
         run: |
           $env:FCOL31_VERSION = $env:VERSION
           cargo build --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target\release\InformeEstadistico.exe dist\
-          $hash = (Get-FileHash dist\InformeEstadistico.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  InformeEstadistico.exe" | Out-File -Encoding ascii dist\InformeEstadistico.exe.sha256
+          $info = (Get-Item dist\InformeEstadistico.exe).VersionInfo
+          if ($info.ProductVersion -ne $env:VERSION) { throw "El ejecutable dice $($info.ProductVersion), no $env:VERSION" }
 
       - name: Compilar el instalador
         shell: pwsh
@@ -79,22 +78,96 @@ jobs:
           & $iscc "/DVersion=$env:VERSION" "/DExe=..\dist\InformeEstadistico.exe" instalador\InformeEstadistico.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Publicar la versión
+      - name: Probar el instalador (instalar, revisar Windows y desinstalar)
+        shell: pwsh
+        run: |
+          $clave = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8B1F0C2E-5A3D-4C7E-9F21-6D4B2A9E1C53}_is1'
+          $app = "$env:LOCALAPPDATA\Programs\InformeEstadistico"
+          $p = Start-Process dist\InformeEstadistico-instalador.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=instalacion.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content instalacion.log -Tail 40; throw "El instalador terminó con $($p.ExitCode)" }
+          foreach ($f in "$app\InformeEstadistico.exe", "$app\instalado.txt", "$app\unins000.exe",
+                         "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Informe Estadístico.lnk") {
+            if (-not (Test-Path $f)) { throw "Falta $f" }
+          }
+          $r = Get-ItemProperty $clave
+          if ($r.DisplayVersion -ne $env:VERSION) { throw "Windows registra $($r.DisplayVersion), no $env:VERSION" }
+          $escritorio = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Informe Estadístico.lnk'
+          if (-not (Test-Path $escritorio)) { throw "Falta el acceso del escritorio" }
+          "Instalado: $($r.DisplayName) $($r.DisplayVersion) en $($r.InstallLocation)"
+          # Reparar: el mismo instalador otra vez sobre la instalación existente
+          $p = Start-Process dist\InformeEstadistico-instalador.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Reinstalar (reparar) terminó con $($p.ExitCode)" }
+          $n = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Informe Estadístico' }).Count
+          if ($n -ne 1) { throw "Hay $n entradas de Informe Estadístico en Aplicaciones" }
+          $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          for ($i = 0; $i -lt 60 -and (Test-Path $clave); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $clave) { throw "La desinstalación no quitó la entrada de Aplicaciones" }
+          if (Test-Path "$app\InformeEstadistico.exe") { throw "La desinstalación no quitó el programa" }
+          "Desinstalado correctamente"
+
+      - name: Notas de la versión
+        shell: pwsh
+        run: |
+          # Sección del CHANGELOG de esta versión
+          $lineas = Get-Content CHANGELOG.md -Encoding utf8
+          $ini = ($lineas | Select-String -Pattern "^## \[$([regex]::Escape($env:VERSION))\]").LineNumber
+          $fin = ($lineas | Select-Object -Skip $ini | Select-String -Pattern '^## \[' | Select-Object -First 1).LineNumber
+          $cuerpo = if ($fin) { $lineas[$ini..($ini + $fin - 2)] } else { $lineas[$ini..($lineas.Count - 1)] }
+          $cambios = ($cuerpo -join "`n").Trim()
+          $cambios | Out-File -Encoding utf8NoBOM dist\cambios.md
+          $sha = (Get-FileHash dist\InformeEstadistico-instalador.exe -Algorithm SHA256).Hash.ToLower()
+          # «## Cambios» es la sección que muestra el aviso de las versiones 1.0.x al actualizarse
+          @"
+          ## Cambios
+          $cambios
+
+          ## Compatibilidad
+          - Windows 10 (1809) u 11 de 64 bits, con Microsoft Excel (para generar el formato) y WebView2 (incluido en Windows).
+          - Se instala por usuario, sin permisos de administrador. Los datos están en ``Documentos\Informe Estadistico`` y se conservan.
+          - Los equipos con la 1.1.0 o posterior la reciben solos (Acerca de ▸ Actualizaciones). Los de la 1.0.x también, al abrir el programa.
+
+          ## Instalar
+          Descargue **InformeEstadistico-instalador.exe** y ábralo. Si ya tiene el programa, el instalador lo actualiza (o lo repara si es la misma versión).
+
+          ## Verificación
+          - SHA-256 del instalador: ``$sha``
+          - ``actualizacion.json`` está firmado (Ed25519, ``actualizacion.json.sig``); el programa solo instala versiones firmadas con la clave del proyecto.
+          "@ | Out-File -Encoding utf8NoBOM dist\notas.md
+
+      - name: Manifiesto de actualización firmado
+        shell: pwsh
+        env:
+          FIRMA_ACTUALIZACIONES: ${{ secrets.FIRMA_ACTUALIZACIONES }}
+        run: |
+          if (-not $env:FIRMA_ACTUALIZACIONES) { throw "Falta el secreto FIRMA_ACTUALIZACIONES (ver docs/PUBLICAR_VERSIONES.md)" }
+          $env:FCOL31_VERSION = $env:VERSION
+          cargo run --release --example firmar_version -- manifiesto --version $env:VERSION `
+            --instalador dist\InformeEstadistico-instalador.exe --notas dist\cambios.md --salida dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Archivos para las versiones 1.0.x y sumas SHA-256
+        shell: pwsh
+        run: |
+          # Las 1.0.x se actualizan reemplazando su .exe con este y su .sha256 (su mecanismo propio)
+          $h = (Get-FileHash dist\InformeEstadistico.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  InformeEstadistico.exe" | Out-File -Encoding ascii dist\InformeEstadistico.exe.sha256
+          $sumas = foreach ($f in 'InformeEstadistico-instalador.exe', 'InformeEstadistico.exe', 'actualizacion.json') {
+            "$((Get-FileHash dist\$f -Algorithm SHA256).Hash.ToLower())  $f"
+          }
+          $sumas | Out-File -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Publicar en GitHub Releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Notas: los cambios desde la publicación anterior (lo que la ventana muestra al ofrecer la
-          # actualización) y cómo instalar. GitHub conserva todas las publicaciones, la última primero.
-          $anterior = gh release list --limit 1 --json tagName --jq '.[0].tagName'
-          $cambios = if ($anterior) { git log --no-merges --pretty=format:"- %s" "$anterior..HEAD" } else { git log -1 --pretty=format:"- %s" }
-          if (-not $cambios) { $cambios = "- Mejoras y correcciones." }
-          $notas = "## Cambios`n" + ($cambios -join "`n") + "`n`n## Instalar`n" +
-                   "Descargue InformeEstadistico-instalador.exe y ábralo (no pide permisos de administrador).`n" +
-                   "Los equipos que ya lo tienen instalado ven el aviso «Hay una versión nueva» al abrir el programa.`n" +
-                   "El .exe suelto es el que usa la actualización automática."
+          $extra = if ($env:PRELIMINAR -eq 'true') { @('--prerelease') } else { @('--latest') }
           gh release create "v$env:VERSION" `
             dist\InformeEstadistico-instalador.exe `
+            dist\actualizacion.json `
+            dist\actualizacion.json.sig `
+            dist\SHA256SUMS.txt `
             dist\InformeEstadistico.exe `
             dist\InformeEstadistico.exe.sha256 `
-            --title "Versión $env:VERSION" --notes $notas
+            --verify-tag --title "Informe Estadístico $env:VERSION" --notes-file dist\notas.md @extra

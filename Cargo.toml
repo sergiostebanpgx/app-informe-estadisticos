@@ -1,6 +1,6 @@
 [package]
 name = "estadistico-fcol31"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Informe Estadístico: matrículas F-COL-31 – Colegio Las Margaritas IED"
 license = "UNLICENSED"
@@ -36,13 +36,15 @@ regex = "1"
 # Actualización automática desde GitHub (TLS del sistema: usa los certificados de Windows)
 ureq = { version = "2", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
+# Firma de las actualizaciones (Ed25519): el programa solo instala lo firmado con la clave del proyecto
+ed25519-dalek = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Ventana propia con WebView2 (el motor de Edge incluido en Windows 10 y 11)
 wry = "0.58"
 tao = "0.38"
 # ShellExecuteW (abrir el navegador y los archivos generados) y la carpeta Documentos
-windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Com"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Com", "Win32_System_Threading", "Win32_System_Registry"] }
 
 [profile.release]
 opt-level = 3
@@ -58,6 +60,10 @@ unsafe_code = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+
+[dev-dependencies]
+# Clave nueva para firmar actualizaciones (examples/firmar_version.rs generar-clave)
+getrandom = "0.4"
 
 [build-dependencies]
 embed-resource = "3.0.12"

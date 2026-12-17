@@ -20,6 +20,48 @@ fn recorrer(dir: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) -> io::Re
     Ok(())
 }
 
+/// Recurso de Windows: icono y VERSIONINFO, en UTF-8 (`code_page(65001)`, que aceptan rc.exe de MSVC y windres).
+fn recurso_windows(icono: &Path, version: &str) -> String {
+    let base = version.split(['-', '+']).next().unwrap_or("0.0.0");
+    let mut n: Vec<u16> = base.split('.').map(|p| p.parse().unwrap_or(0)).collect();
+    n.resize(4, 0);
+    let numeros = format!("{},{},{},{}", n[0], n[1], n[2], n[3]);
+    let icono = icono.to_string_lossy().replace('\\', "/");
+    format!(
+        r#"#pragma code_page(65001)
+1 ICON "{icono}"
+1 VERSIONINFO
+FILEVERSION {numeros}
+PRODUCTVERSION {numeros}
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0c0a04b0"
+    BEGIN
+      VALUE "CompanyName", "Sergio Steban Parra Guarnizo"
+      VALUE "FileDescription", "Informe Estadístico"
+      VALUE "FileVersion", "{version}"
+      VALUE "InternalName", "InformeEstadistico"
+      VALUE "LegalCopyright", "© 2026 Sergio Steban Parra Guarnizo"
+      VALUE "OriginalFilename", "InformeEstadistico.exe"
+      VALUE "ProductName", "Informe Estadístico"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0c0a, 1200
+  END
+END
+"#
+    )
+}
+
 fn main() -> io::Result<()> {
     let raiz = PathBuf::from(env::var("CARGO_MANIFEST_DIR").map_err(io::Error::other)?);
     let web = raiz.join("web");
@@ -71,9 +113,11 @@ fn main() -> io::Result<()> {
     println!("cargo:rerun-if-env-changed=FCOL31_VERSION");
     println!("cargo:rerun-if-changed=plantilla");
     println!("cargo:rerun-if-changed=recursos");
-    // Icono incrustado en el .exe (Windows)
+    // Icono y datos del archivo (Propiedades → Detalles: nombre, versión, autor) incrustados en el .exe (Windows)
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        embed_resource::compile("recursos/icono.rc", embed_resource::NONE)
+        let rc = PathBuf::from(env::var("OUT_DIR").map_err(io::Error::other)?).join("recursos.rc");
+        fs::write(&rc, recurso_windows(&raiz.join("recursos").join("icono.ico"), &version))?;
+        embed_resource::compile(&rc, embed_resource::NONE)
             .manifest_optional()
             .map_err(|e| io::Error::other(e.to_string()))?;
     }

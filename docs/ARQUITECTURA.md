@@ -57,7 +57,7 @@ La migración a Rust **no cambia el comportamiento ni el aspecto**: la interfaz 
 | `excel/` | Lo que escribe o verifica archivos Excel | `com.rs` (puente con el motor), `plantilla.rs`, `generador.rs` (trabajo + verificaciones V01–V33), `soportes.rs`, `fidelidad.rs`, `listado.rs` |
 | `servicios/` | Casos de uso | `periodos.rs`, `novedades.rs`, `versiones.rs`, `importacion.rs`, `syscolegios.rs`, `consultas.rs` |
 | `web/` | Servidor HTTP local, rutas de la API, interfaz incrustada | `servidor.rs`, `api.rs`, `estaticos.rs`, `sistema.rs` (abrir archivos y navegador) |
-| `actualizacion.rs` | Actualización automática desde las Releases de GitHub (solo en instalaciones) | |
+| `actualizacion/` | Actualizaciones desde GitHub Releases (ADR-005): `version` (SemVer), `manifiesto` (firma Ed25519), `descarga` (HTTPS, reanudable, SHA-256), `aplicar` (actualizador separado con rollback) y el estado que ve la interfaz | |
 | `main.rs`, `ventana.rs` | Arranque (`--puerto`, `--sin-navegador`, `--sin-actualizar`), ventana propia con WebView2, actualización al abrir, una sola instancia por puerto | |
 
 ### Interfaz (`web/`)
@@ -105,7 +105,7 @@ No hay `unwrap`, `expect` ni `panic!` en el código de la aplicación (lo impide
 ### Instalación, datos y actualizaciones
 - **Ventana propia** (`ventana.rs`): tao + wry (WebView2) muestran la misma interfaz servida en 127.0.0.1; mientras arranca o se actualiza muestra una pantalla de espera, y cerrar la ventana cierra el programa. Sin WebView2 se usa el navegador, como antes. `--sin-navegador` levanta solo el servidor (pruebas).
 - **Archivos del formato**: el formato oficial en blanco, la plantilla limpia y los logos van dentro del ejecutable y se escriben en la carpeta de datos si faltan (`excel/plantilla.rs::asegurar_archivos`).
-- **Instalado** (marca `instalado.txt` junto al .exe): programa en `%LOCALAPPDATA%\Programs\InformeEstadistico`, datos en `Documentos\Informe Estadistico` (`nucleo/rutas.rs`, `nucleo/sistema.rs`); el `.exe` suelto sin datos a su lado también usa esa carpeta. Al abrir, antes de levantar el servidor, `actualizacion.rs` consulta la última Release; si es más nueva, descarga el .exe, verifica el SHA-256 publicado, lo reemplaza (el anterior queda como `.anterior` hasta el próximo inicio) y reabre el programa. Sin internet, abre la versión instalada.
+- **Instalado** (marca `instalado.txt` junto al .exe): programa en `%LOCALAPPDATA%\Programs\InformeEstadistico`, datos en `Documentos\Informe Estadistico` (`nucleo/rutas.rs`, `nucleo/sistema.rs`); el `.exe` suelto sin datos a su lado también usa esa carpeta. `actualizacion/` busca en segundo plano (al abrir y cada 6 h) el manifiesto firmado de la última Release, descarga el instalador a `%LOCALAPPDATA%\InformeEstadistico\actualizaciones` (reanudable, verificado) y, cuando la usuaria lo pide, un actualizador separado lo instala con el programa cerrado, comprueba que la versión nueva arranca y, si no, restaura la anterior. Detalle en [ADR-005](ADR-005-instalacion-y-actualizaciones-firmadas.md) e [INSTALACION_Y_ACTUALIZACIONES.md](INSTALACION_Y_ACTUALIZACIONES.md).
 - **Portátil o desarrollo**: datos junto al ejecutable (o en `FCOL31_BASE`); nunca se actualiza. Las compilaciones locales llevan versión `-dev`.
 - **Publicación**: `.github/workflows/publicar.yml` en cada push a `main` (salvo cambios solo de documentación).
 

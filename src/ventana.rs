@@ -21,8 +21,6 @@ use crate::NOMBRE;
 enum Evento {
     /// Mostrar la interfaz.
     Abrir(String),
-    /// Cambiar el texto de la pantalla de espera.
-    Mensaje(String),
     /// Mostrar un error en la ventana.
     Error(String),
     /// Volver a la pantalla de espera con otro texto.
@@ -79,7 +77,7 @@ fn datos_webview() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("InformeEstadistico").join("WebView2"))
 }
 
-pub fn ejecutar(rutas: Rutas, puerto: u16, actualizar: bool) -> ExitCode {
+pub fn ejecutar(rutas: Rutas, puerto: u16, automatico: bool) -> ExitCode {
     let event_loop = EventLoopBuilder::<Evento>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let ventana = WindowBuilder::new()
@@ -91,7 +89,7 @@ pub fn ejecutar(rutas: Rutas, puerto: u16, actualizar: bool) -> ExitCode {
         .build(&event_loop);
     let ventana = match ventana {
         Ok(v) => v,
-        Err(_) => return crate::en_navegador(rutas, puerto),
+        Err(_) => return crate::en_navegador(rutas, puerto, automatico),
     };
     let mut contexto = WebContext::new(datos_webview());
     // Respuestas de la pantalla «Hay una versión nueva»
@@ -113,20 +111,21 @@ pub fn ejecutar(rutas: Rutas, puerto: u16, actualizar: bool) -> ExitCode {
         Err(_) => {
             // Sin WebView2 (Windows muy antiguo): se usa el navegador, como antes
             drop(ventana);
-            return crate::en_navegador(rutas, puerto);
+            return crate::en_navegador(rutas, puerto, automatico);
         }
     };
-    std::thread::spawn(move || arrancar(rutas, puerto, actualizar, &proxy, &respuesta_rx));
+    // El actualizador cierra el programa de forma ordenada cuando la usuaria pide instalar
+    let salida = proxy.clone();
+    actualizacion::al_salir(Box::new(move || {
+        let _ = salida.send_event(Evento::Salir);
+    }));
+    std::thread::spawn(move || arrancar(rutas, puerto, automatico, &proxy, &respuesta_rx));
     event_loop.run(move |evento, _, flujo| {
         *flujo = ControlFlow::Wait;
         let _ = &contexto; // el contexto de WebView2 vive mientras viva la ventana
         match evento {
             Event::UserEvent(Evento::Abrir(url)) => {
                 let _ = webview.load_url(&url);
-            }
-            Event::UserEvent(Evento::Mensaje(m)) => {
-                let m = serde_json::to_string(&m).unwrap_or_default();
-                let _ = webview.evaluate_script(&format!("document.getElementById('m').textContent={m}"));
             }
             Event::UserEvent(Evento::Error(m)) => {
                 let _ = webview.load_html(&pagina(&m, true));
@@ -145,51 +144,44 @@ pub fn ejecutar(rutas: Rutas, puerto: u16, actualizar: bool) -> ExitCode {
     })
 }
 
-/// Pregunta por la actualización si hay una versión nueva, levanta el servidor y avisa a la ventana qué mostrar.
+/// Si hay una versión nueva ya descargada y verificada, pregunta si se instala (sin esperar a internet). Luego
+/// levanta el servidor y avisa a la ventana qué mostrar.
 fn arrancar(
     rutas: Rutas,
     puerto: u16,
-    actualizar: bool,
+    automatico: bool,
     proxy: &EventLoopProxy<Evento>,
     respuestas: &mpsc::Receiver<String>,
 ) {
     if rutas.instalado {
         crear_acceso_escritorio();
     }
-    if actualizar && let Some(exe) = std::env::current_exe().ok() {
-        actualizacion::limpiar_anterior(&exe);
-        let _ = proxy.send_event(Evento::Mensaje("Buscando actualizaciones…".into()));
-        if let Ok(Some(p)) = actualizacion::buscar() {
-            let _ = proxy.send_event(Evento::Preguntar(p.version.clone(), p.notas.clone()));
-            if respuestas.recv().as_deref() == Ok("actualizar") {
-                let _ = proxy.send_event(Evento::Espera(format!("Descargando la versión {}…", p.version)));
-                match actualizacion::aplicar(&exe, &p) {
-                    Ok(()) => {
-                        let args: Vec<String> = std::env::args().skip(1).collect();
-                        if std::process::Command::new(&exe).args(&args).arg("--sin-actualizar").spawn().is_ok() {
-                            let _ = proxy.send_event(Evento::Salir);
-                            return;
-                        }
-                    }
-                    Err(e) => {
-                        let _ = proxy.send_event(Evento::Espera(format!(
-                            "No se pudo instalar la versión {} ({e}).\nSe abre la versión instalada…",
-                            p.version
-                        )));
-                        actualizacion::marcar_pendiente(&p.version);
-                        std::thread::sleep(std::time::Duration::from_secs(3));
-                    }
+    if let Some(d) = actualizacion::lista() {
+        let _ = proxy.send_event(Evento::Preguntar(d.version.clone(), d.notas.clone()));
+        if respuestas.recv().as_deref() == Ok("actualizar") {
+            let _ = proxy.send_event(Evento::Espera(format!("Preparando la instalación de la versión {}…", d.version)));
+            match actualizacion::lanzar_instalacion() {
+                Ok(_) => {
+                    let _ = proxy.send_event(Evento::Salir);
+                    return;
                 }
-            } else {
-                actualizacion::marcar_pendiente(&p.version);
-                let _ = proxy.send_event(Evento::Espera("Abriendo…".into()));
+                Err(e) => {
+                    let _ = proxy.send_event(Evento::Espera(format!(
+                        "No se pudo iniciar la instalación de la versión {} ({e}).\nSe abre la versión instalada…",
+                        d.version
+                    )));
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                }
             }
+        } else {
+            let _ = proxy.send_event(Evento::Espera("Abriendo…".into()));
         }
     }
     let url = format!("http://127.0.0.1:{puerto}/");
     match servidor::servir(rutas, puerto) {
         Ok(srv) => {
             let _ = proxy.send_event(Evento::Abrir(url));
+            crate::arranco(automatico);
             srv.atender();
         }
         Err(ErrorArranque::Puerto(_)) => {

@@ -23,7 +23,7 @@ options:
   -h, --help         show this help message and exit
   --puerto PUERTO
   --sin-navegador    solo el servidor local, sin ventana (pruebas)
-  --sin-actualizar   no buscar versiones nuevas en GitHub al abrir";
+  --sin-actualizar   no buscar versiones nuevas en GitHub al abrir (se puede buscar desde Configuración)";
 
 pub struct Opciones {
     pub puerto: u16,
@@ -58,6 +58,15 @@ fn leer_opciones() -> Result<Opciones, String> {
 }
 
 fn main() -> ExitCode {
+    // Modo actualizador: lo lanza el propio programa desde una copia fuera de su carpeta (ver actualizacion::aplicar)
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some(actualizacion::aplicar::ARGUMENTO) {
+        return actualizacion::aplicar::ejecutar(args.get(2..).unwrap_or_default());
+    }
+    // Solo para las pruebas de recuperación: una versión que «no arranca» (nunca se define en un equipo real)
+    if std::env::var("FCOL31_SIMULAR_FALLO_ARRANQUE").is_ok_and(|v| v == actualizacion::version_actual()) {
+        return ExitCode::from(3);
+    }
     let op = match leer_opciones() {
         Ok(o) => o,
         Err(e) => {
@@ -77,15 +86,47 @@ fn main() -> ExitCode {
     if op.sin_navegador {
         return solo_servidor(rutas, op.puerto);
     }
-    let actualizar = rutas.instalado && !op.sin_actualizar && std::env::var_os("FCOL31_SIN_ACTUALIZAR").is_none();
+    preparar_actualizaciones(&rutas);
+    let automatico = !op.sin_actualizar && std::env::var_os("FCOL31_SIN_ACTUALIZAR").is_none();
     #[cfg(windows)]
     {
-        ventana::ejecutar(rutas, op.puerto, actualizar)
+        ventana::ejecutar(rutas, op.puerto, automatico)
     }
     #[cfg(not(windows))]
     {
-        let _ = actualizar;
-        en_navegador(rutas, op.puerto)
+        en_navegador(rutas, op.puerto, automatico)
+    }
+}
+
+/// Solo la copia instalada con el instalador y publicada en GitHub se actualiza sola.
+fn preparar_actualizaciones(rutas: &Rutas) {
+    let version = actualizacion::version_actual();
+    let motivo = if actualizacion::version::es_desarrollo(version) {
+        Some(
+            "Esta es una compilación de desarrollo: las actualizaciones automáticas solo funcionan en la copia instalada con el instalador.",
+        )
+    } else if !rutas.instalado {
+        Some(
+            "Esta copia no está instalada: instale Informe Estadístico con el instalador de la página de versiones para recibir las versiones nuevas automáticamente (sus datos se conservan).",
+        )
+    } else {
+        None
+    };
+    let exe = std::env::current_exe()
+        .and_then(|p| p.canonicalize())
+        .map(fcol31::nucleo::rutas::quitar_prefijo_unc)
+        .unwrap_or_default();
+    if rutas.instalado {
+        actualizacion::corregir_version_registrada();
+    }
+    actualizacion::iniciar(exe, motivo.map(str::to_string));
+}
+
+/// Tras levantar el servidor: confirma el arranque (lo espera el actualizador) y empieza a buscar versiones.
+pub fn arranco(automatico: bool) {
+    actualizacion::marcar_arranque();
+    if automatico {
+        actualizacion::iniciar_automatico();
     }
 }
 
@@ -110,11 +151,12 @@ fn solo_servidor(rutas: Rutas, puerto: u16) -> ExitCode {
 }
 
 /// Sin WebView2: el servidor y el navegador predeterminado, como la versión anterior.
-pub fn en_navegador(rutas: Rutas, puerto: u16) -> ExitCode {
+pub fn en_navegador(rutas: Rutas, puerto: u16, automatico: bool) -> ExitCode {
     let url = format!("http://127.0.0.1:{puerto}/");
     match servidor::servir(rutas, puerto) {
         Ok(srv) => {
             let _ = sistema::abrir(OsStr::new(&url));
+            arranco(automatico);
             srv.atender();
             ExitCode::SUCCESS
         }
